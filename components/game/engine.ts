@@ -1,3 +1,4 @@
+import { clampToFinish, crossedFinish } from "./finish";
 import { LEVELS } from "./levels";
 import { render, type FrameState } from "./present";
 import { bakeParallax, bakeSky } from "./scenery";
@@ -395,6 +396,7 @@ export function createGame(
     player.x += player.vx * dt;
     resolveX(prevX);
     player.x = clamp(player.x, 0, level.width - PLAYER_W);
+    player.x = clampToFinish(player.x, PLAYER_W, level.goal.x);
 
     const canJump = wasGrounded || player.coyote > 0;
     const jumped = !jumpLock && player.jumpBuffer > 0 && canJump;
@@ -441,7 +443,7 @@ export function createGame(
       }
     });
 
-    if (overlaps(body(), level.goal)) {
+    if (crossedFinish(player.x, PLAYER_W, level.goal.x)) {
       winLevel();
       return;
     }

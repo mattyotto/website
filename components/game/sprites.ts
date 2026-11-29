@@ -441,6 +441,13 @@ export function drawPickup(ctx: CanvasRenderingContext2D, kind: PickupKind, x: n
   });
 }
 
+function hazardStripes(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  for (let i = 0; i < w; i += 4) {
+    ctx.fillStyle = i % 8 === 0 ? "#FACC15" : "#111111";
+    ctx.fillRect(x + i, y, 4, h);
+  }
+}
+
 export function drawHazard(
   ctx: CanvasRenderingContext2D,
   kind: HazardKind,
@@ -450,42 +457,47 @@ export function drawHazard(
   h: number,
   tint?: string,
 ) {
+  void tint;
   const px = Math.round(x);
   const py = Math.round(y);
+  ctx.fillStyle = "rgba(255, 60, 20, 0.45)";
+  ctx.fillRect(px - 3, py - 4, w + 6, h + 8);
+
   if (kind === "spike") {
-    const color = tint ?? "#C4B5FD";
-    const s = 6;
-    for (let i = 0; i < w; i += s) fillTri(ctx, px + i, py, Math.min(s, w - i), color);
-    return;
-  }
-  if (kind === "chevron") {
-    ctx.fillStyle = "#1A1028";
-    ctx.fillRect(px + 2, py + 2, w, h);
-    ctx.fillStyle = "#DDD6FE";
-    const mid = Math.floor(h / 2);
-    for (let i = 0; i < mid; i++) {
-      ctx.fillRect(px + Math.floor(i * 0.7), py + i, 4, 2);
-      ctx.fillRect(px + Math.floor(i * 0.7), py + h - 2 - i, 4, 2);
+    hazardStripes(ctx, px - 2, py + h - 4, w + 4, 5);
+    const s = 8;
+    for (let i = 0; i < w; i += s) {
+      const sw = Math.min(s, w - i);
+      fillTri(ctx, px + i, py - 2, sw, "#3F0A0A");
+      fillTri(ctx, px + i + 1, py - 1, Math.max(2, sw - 2), "#FF3B1F");
+      ctx.fillStyle = "#FDE68A";
+      ctx.fillRect(px + i + Math.floor(sw / 2), py, 1, 3);
     }
     return;
   }
-  if (kind === "pin") {
-    drawPickup(ctx, "pin", px, py);
-    return;
-  }
-  const color = tint ?? "#22D3EE";
-  ctx.fillStyle = "#120C18";
-  ctx.fillRect(px + 2, py + 2, w, h);
-  ctx.fillStyle = color;
+
+  ctx.fillStyle = "#1A0505";
+  ctx.fillRect(px - 2, py - 2, w + 4, h + 4);
+  ctx.fillStyle = "#FF4D1A";
   ctx.fillRect(px, py, w, h);
-  ctx.fillStyle = "#FFFFFF";
-  for (const [hx, hy] of [
-    [0, 0],
-    [w - 3, 0],
-    [0, h - 3],
-    [w - 3, h - 3],
-  ]) {
-    ctx.fillRect(px + hx, py + hy, 3, 3);
+  hazardStripes(ctx, px, py + h - 4, w, 4);
+  ctx.fillStyle = "#FFF7ED";
+  ctx.fillRect(px + 2, py + 2, Math.max(2, w - 4), 2);
+  if (kind === "chevron") {
+    ctx.fillStyle = "#3F0A0A";
+    const mid = Math.floor(h / 2);
+    for (let i = 0; i < mid; i++) {
+      ctx.fillRect(px + 2 + i, py + 3 + i, 3, 2);
+      ctx.fillRect(px + 2 + i, py + h - 6 - i, 3, 2);
+    }
+  } else if (kind === "pin") {
+    ctx.fillStyle = "#FFF7ED";
+    ctx.fillRect(px + Math.floor(w / 2) - 1, py + 3, 2, h - 6);
+    ctx.fillRect(px + 3, py + 4, w - 6, 2);
+  } else {
+    ctx.fillStyle = "#3F0A0A";
+    ctx.fillRect(px + 2, py + 5, w - 4, 2);
+    ctx.fillRect(px + Math.floor(w / 2) - 1, py + 3, 2, h - 6);
   }
 }
 

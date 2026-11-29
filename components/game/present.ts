@@ -1,8 +1,9 @@
 import { drawText, drawTextCentered, drawTextShadowed, textWidth, wrapText } from "./font";
 import { LEVELS } from "./levels";
+import { drawCompanyLogo } from "./logos";
 import { bakeSky, drawFloor, drawPlatform } from "./scenery";
 import { drawHazard, drawHeart, drawMatty, drawPickup, drawShadow, drawSkillIcon } from "./sprites";
-import type { PickupKind, Pose, Skill, Theme } from "./types";
+import type { PickupKind, Pose, Skill } from "./types";
 import { GROUND_Y, VIEW_H, VIEW_W } from "./types";
 
 export type DrawPlatform = { x: number; y: number; w: number; h: number; style: import("./types").PlatformStyle };
@@ -155,17 +156,26 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: FrameState) {
 
   const grounds = state.platforms.filter((p) => p.style === "ground").sort((a, b) => a.x - b.x);
   let cursor = 0;
-  ctx.fillStyle = theme.pit;
   for (const g of grounds) {
     if (g.x > cursor + 1) {
-      ctx.fillRect(Math.round(cursor - cam), GROUND_Y, g.x - cursor, VIEW_H - GROUND_Y + 4);
+      const px = Math.round(cursor - cam);
+      const pw = g.x - cursor;
+      const ph = VIEW_H - GROUND_Y + 4;
+      ctx.fillStyle = "#140404";
+      ctx.fillRect(px, GROUND_Y, pw, ph);
+      for (let row = 0; row < ph; row += 6) {
+        ctx.fillStyle = row % 12 === 0 ? "#FF5A1F" : "#FACC15";
+        ctx.fillRect(px, GROUND_Y + row, pw, 3);
+      }
+      ctx.fillStyle = "#FF3B1F";
+      ctx.fillRect(px, GROUND_Y - 2, pw, 3);
     }
     cursor = Math.max(cursor, g.x + g.w);
   }
 
   for (const hz of state.hazards) {
     if (hz.kind !== "spike" || !visible(hz.x, hz.w, cam)) continue;
-    drawHazard(ctx, hz.kind, hz.x - cam, hz.y, hz.w, hz.h, hz.tint);
+    drawHazard(ctx, hz.kind, hz.x - cam, hz.y, hz.w, hz.h);
   }
 
   const plats = [...state.platforms].sort((a, b) => a.y - b.y);
@@ -176,7 +186,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: FrameState) {
 
   for (const hz of state.hazards) {
     if (hz.kind === "spike" || !visible(hz.x, hz.w, cam)) continue;
-    drawHazard(ctx, hz.kind, hz.x - cam, hz.y, hz.w, hz.h, hz.tint);
+    drawHazard(ctx, hz.kind, hz.x - cam, hz.y, hz.w, hz.h);
   }
 
   for (const pk of state.pickups) {
@@ -185,7 +195,8 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: FrameState) {
     drawPickup(ctx, pk.kind, pk.x - cam, pk.y + bob);
   }
 
-  drawGoal(ctx, level.goal.x - cam, level.goal.y, level.goal.w, level.goal.h, theme, state);
+  drawStart(ctx, level.spawn.x - cam);
+  drawGoal(ctx, level.goal.x - cam);
 
   if (!state.reduced) {
     ctx.fillStyle = theme.accent2;
@@ -209,30 +220,40 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: FrameState) {
   }
 }
 
-function drawGoal(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  theme: Theme,
-  state: FrameState,
-) {
+function checker(ctx: CanvasRenderingContext2D, x: number, y: number, cols: number, rows: number, cell: number) {
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      ctx.fillStyle = (row + col) % 2 === 0 ? "#F8FAFC" : "#111111";
+      ctx.fillRect(x + col * cell, y + row * cell, cell, cell);
+    }
+  }
+}
+
+function drawStart(ctx: CanvasRenderingContext2D, x: number) {
   const px = Math.round(x);
-  const py = Math.round(y);
-  const pulse = state.reduced ? 0.85 : 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(state.clock * 5));
-  ctx.fillStyle = "#07040E";
-  ctx.fillRect(px + 3, py + 4, w, h);
-  ctx.fillStyle = theme.doorFrame;
-  ctx.fillRect(px, py, w, h);
-  ctx.save();
-  ctx.globalAlpha = pulse;
-  ctx.fillStyle = theme.doorGlow;
-  ctx.fillRect(px + 3, py + 3, w - 6, h - 3);
-  ctx.restore();
-  ctx.fillStyle = CREAM;
-  ctx.fillRect(px + Math.floor(w / 2) - 1, py + 12, 2, 10);
-  ctx.fillRect(px + Math.floor(w / 2) - 4, py + 14, 8, 2);
+  const top = GROUND_Y - 46;
+  ctx.fillStyle = "#14532D";
+  ctx.fillRect(px, top, 4, 46);
+  ctx.fillRect(px + 46, top, 4, 46);
+  ctx.fillStyle = "#22C55E";
+  ctx.fillRect(px, top, 50, 14);
+  ctx.fillStyle = "#052E16";
+  ctx.fillRect(px + 2, top + 2, 46, 2);
+  drawText(ctx, "START", px + 6, top + 4, "#F0FDF4", 1);
+}
+
+function drawGoal(ctx: CanvasRenderingContext2D, x: number) {
+  const px = Math.round(x);
+  const top = 52;
+  const postH = GROUND_Y - top;
+  ctx.fillStyle = "#111111";
+  ctx.fillRect(px - 4, top, 6, postH);
+  ctx.fillRect(px + 56, top, 6, postH);
+  checker(ctx, px + 2, top + 8, 10, 6, 5);
+  checker(ctx, px + 62, top + 4, 4, 5, 4);
+  ctx.fillStyle = "#F8FAFC";
+  ctx.fillRect(px - 1, top + 40, 60, 10);
+  drawText(ctx, "FINISH", px + 8, top + 42, "#111111", 1);
 }
 
 function drawChips(ctx: CanvasRenderingContext2D, skills: Skill[], y0: number) {
@@ -277,10 +298,11 @@ function drawBanner(ctx: CanvasRenderingContext2D, state: FrameState) {
   const alpha = !state.reduced && state.introT > 0.72 ? 1 - (state.introT - 0.72) / 0.33 : 1;
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
-  panel(ctx, 46, 52, 292, 58, level.theme.accent);
-  drawTextCentered(ctx, level.company, VIEW_W / 2, 58, GOLD, 1);
-  drawTextCentered(ctx, level.role, VIEW_W / 2, 70, CREAM, 1);
-  drawTextCentered(ctx, level.blurb, VIEW_W / 2, 84, MUTED, 1);
+  panel(ctx, 24, 64, VIEW_W - 48, 78, level.theme.accent);
+  drawCompanyLogo(ctx, level.id, 36, 72, 28);
+  drawText(ctx, level.company, 72, 74, GOLD, 1);
+  drawText(ctx, level.role, 72, 88, CREAM, 1);
+  drawText(ctx, level.blurb, 72, 104, MUTED, 1);
   ctx.restore();
 }
 
@@ -297,7 +319,9 @@ function drawLevelUp(ctx: CanvasRenderingContext2D, state: FrameState) {
   }
   const h = 250 - panelY;
   panel(ctx, 22, panelY, 340, h, level.theme.accent);
-  let y = panelY + 6;
+  let y = panelY + 8;
+  drawCompanyLogo(ctx, level.id, VIEW_W / 2 - 14, y, 28);
+  y += 32;
   drawTextCentered(ctx, "LEVEL UP", VIEW_W / 2, y, GOLD, 2, true);
   y += 16;
   drawTextCentered(ctx, level.company, VIEW_W / 2, y, CREAM, 2, true);

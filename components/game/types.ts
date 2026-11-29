@@ -8,11 +8,11 @@ export const MAX_HEARTS = 4;
 export const GRAVITY = 1760;
 export const JUMP_V = -480;
 export const MAX_FALL = 680;
-export const RUN_SPEED = 198;
+export const RUN_SPEED = 164;
 export const COYOTE = 0.1;
 export const JUMP_BUFFER = 0.1;
 
-/** Fast auto-run. Jump travels about 108px and rises about 65px. */
+/** About 17% slower than the fast pass. Jump still travels about 90px. */
 export const MAX_JUMP_GAP = 52;
 export const MAX_JUMP_UP = 30;
 

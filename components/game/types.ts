@@ -6,18 +6,15 @@ export const PLAYER_H = 22;
 export const MAX_HEARTS = 4;
 
 export const GRAVITY = 1000;
-export const JUMP_V = -360;
+export const JUMP_V = -350;
 export const MAX_FALL = 520;
-export const MAX_SPEED = 120;
-export const ACCEL = 1800;
-export const DECEL = 2200;
-export const AIR_ACCEL = 1200;
-export const COYOTE = 0.12;
+export const RUN_SPEED = 112;
+export const COYOTE = 0.14;
 export const JUMP_BUFFER = 0.12;
 
-/** Conservative reach limits used to sanity-check hand-built levels. */
-export const MAX_JUMP_GAP = 66;
-export const MAX_JUMP_UP = 50;
+/** Auto-run jump is timed by eye. Keep gaps and steps inside a wide window. */
+export const MAX_JUMP_GAP = 40;
+export const MAX_JUMP_UP = 30;
 
 export type Mode = "title" | "play" | "levelup" | "end";
 

@@ -3,18 +3,15 @@ import { render, type FrameState } from "./present";
 import { bakeParallax, bakeSky } from "./scenery";
 import type { HazardDef, Mode, Mover, PlatformDef, Pose, Skill } from "./types";
 import {
-  ACCEL,
-  AIR_ACCEL,
   COYOTE,
-  DECEL,
   GRAVITY,
   JUMP_BUFFER,
   JUMP_V,
   MAX_FALL,
   MAX_HEARTS,
-  MAX_SPEED,
   PLAYER_H,
   PLAYER_W,
+  RUN_SPEED,
   VIEW_H,
   VIEW_W,
 } from "./types";
@@ -26,7 +23,7 @@ type RuntimePlatform = PlatformDef & {
   prevY: number;
 };
 
-export type Input = { left: boolean; right: boolean; jump: boolean };
+export type Input = { jump: boolean };
 
 export type ModeInfo = { mode: Mode; announcement: string };
 
@@ -104,7 +101,7 @@ export function createGame(
   let collected: boolean[] = [];
   let platforms: RuntimePlatform[] = [];
   let layers: FrameState["layers"] = null;
-  const input: Input = { left: false, right: false, jump: false };
+  const input: Input = { jump: false };
 
   let player: Player = {
     x: 40,
@@ -126,7 +123,7 @@ export function createGame(
 
   function announce() {
     const level = LEVELS[levelIndex];
-    let announcement = "Career Run. Press start to play through Accenture, Pinterest, and Canva.";
+    let announcement = "Career Run. Press Go. Matty runs, and you jump.";
     if (mode === "play") announcement = `Level ${levelIndex + 1} of 3. ${level.company}. ${level.role}.`;
     if (mode === "levelup") {
       announcement = `Level up. ${level.company}. New skills: ${level.skills.map((s) => s.name).join(", ")}.`;
@@ -321,7 +318,6 @@ export function createGame(
     }
 
     const pressed = input.jump && !prevJump;
-    const released = !input.jump && prevJump;
     prevJump = input.jump;
     if (jumpLock) {
       if (!input.jump) jumpLock = false;
@@ -332,19 +328,8 @@ export function createGame(
     if (wasGrounded) player.coyote = COYOTE;
     else player.coyote -= dt;
 
-    const accel = wasGrounded ? ACCEL : AIR_ACCEL;
-    if (input.left && !input.right) {
-      player.vx -= accel * dt;
-      player.facing = -1;
-    } else if (input.right && !input.left) {
-      player.vx += accel * dt;
-      player.facing = 1;
-    } else {
-      const dec = DECEL * dt;
-      if (Math.abs(player.vx) <= dec) player.vx = 0;
-      else player.vx -= Math.sign(player.vx) * dec;
-    }
-    player.vx = clamp(player.vx, -MAX_SPEED, MAX_SPEED);
+    player.vx = RUN_SPEED;
+    player.facing = 1;
 
     const prevX = player.x;
     player.x += player.vx * dt;
@@ -360,8 +345,6 @@ export function createGame(
       player.grounded = false;
       player.riding = null;
     }
-    if (released && player.vy < 0) player.vy *= 0.5;
-
     player.grounded = false;
     player.riding = null;
     if (!jumped && !wasGrounded) player.vy = Math.min(MAX_FALL, player.vy + GRAVITY * dt);
@@ -451,8 +434,6 @@ export function createGame(
 
   const api: GameApi = {
     setInput(next) {
-      input.left = next.left;
-      input.right = next.right;
       input.jump = next.jump;
     },
     setReducedMotion(value) {

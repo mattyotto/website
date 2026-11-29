@@ -74,15 +74,69 @@ function ground(x: number, w: number): PlatformDef {
   return { x, y: GROUND_Y, w, h: 64, style: "ground" };
 }
 
-function step(x: number, y: number, w: number, style: PlatformStyle, bob = false): PlatformDef {
-  return {
-    x,
-    y,
-    w,
-    h: 18,
-    style,
-    mover: bob ? { axis: "y", range: 6, speed: 12, phase: 0.3 } : undefined,
-  };
+function step(x: number, y: number, w: number, style: PlatformStyle): PlatformDef {
+  return { x, y, w, h: 18, style };
+}
+
+const GAP = 36;
+
+type Span = { x: number; y: number; w: number; style: PlatformStyle };
+
+function layout(segs: { w: number; y?: number; style?: PlatformStyle }[]) {
+  const platforms: PlatformDef[] = [];
+  const spans: Span[] = [];
+  let x = 0;
+  segs.forEach((seg, i) => {
+    const y = seg.y ?? GROUND_Y;
+    const style = seg.style ?? "ground";
+    platforms.push(style === "ground" ? ground(x, seg.w) : step(x, y, seg.w, style));
+    spans.push({ x, y, w: seg.w, style });
+    x += seg.w + (i === segs.length - 1 ? 0 : GAP);
+  });
+  const width = spans[spans.length - 1].x + spans[spans.length - 1].w;
+  return { platforms, spans, width };
+}
+
+function obstacles(spans: Span[], kind: HazardDef["kind"], tint: string): HazardDef[] {
+  const hazards: HazardDef[] = [];
+  for (const span of spans) {
+    if (span.style !== "ground") continue;
+    const spots = span.w > 640 ? [0.42, 0.72] : span.w > 460 ? [0.58] : [];
+    for (const t of spots) {
+      hazards.push({
+        x: Math.round(span.x + span.w * t),
+        y: span.y - 16,
+        w: 18,
+        h: 16,
+        kind,
+        tint,
+      });
+    }
+  }
+  for (let i = 0; i < spans.length - 1; i++) {
+    const gapStart = spans[i].x + spans[i].w;
+    const gapW = spans[i + 1].x - gapStart;
+    hazards.push(spike(gapStart + 6, Math.max(16, gapW - 12), tint));
+  }
+  return hazards;
+}
+
+function coins(spans: Span[], hazards: HazardDef[], kind: PickupKind): PickupDef[] {
+  const pickups: PickupDef[] = [];
+  for (const span of spans) {
+    const count = Math.max(1, Math.round(span.w / 240));
+    for (let i = 1; i <= count; i++) {
+      let x = Math.round(span.x + (span.w * i) / (count + 1));
+      const crowded = hazards.some((h) => h.kind !== "spike" && Math.abs(h.x - x) < 36 && Math.abs(h.y + 16 - span.y) < 8);
+      if (crowded) x -= 52;
+      if (x > span.x + 24 && x < span.x + span.w - 24) pickups.push(item(x, span.y, kind));
+    }
+  }
+  return pickups;
+}
+
+function marks(spans: Span[]) {
+  return spans.filter((s) => s.style === "ground" && s.x > 40).map((s) => s.x + 90);
 }
 
 function spike(x: number, w: number, tint: string): HazardDef {
@@ -97,7 +151,45 @@ function door(x: number) {
   return { x, y: GROUND_Y - 52, w: 28, h: 52 };
 }
 
-const spawn = { x: 40, y: GROUND_Y - PLAYER_H };
+const spawn = { x: 36, y: GROUND_Y - PLAYER_H };
+
+const accentureRun = layout([
+  { w: 780 },
+  { w: 520 },
+  { w: 200, y: 150, style: "glass" },
+  { w: 190, y: 124, style: "glass" },
+  { w: 200, y: 150, style: "glass" },
+  { w: 760 },
+  { w: 500 },
+  { w: 220, y: 148, style: "glass" },
+  { w: 820 },
+]);
+const accentureHazards = obstacles(accentureRun.spans, "chevron", "#C4B5FD");
+
+const pinterestRun = layout([
+  { w: 800 },
+  { w: 540 },
+  { w: 210, y: 150, style: "board" },
+  { w: 200, y: 124, style: "board" },
+  { w: 210, y: 150, style: "board" },
+  { w: 840 },
+  { w: 230, y: 148, style: "board" },
+  { w: 800 },
+]);
+const pinterestHazards = obstacles(pinterestRun.spans, "pin", "#E11D38");
+
+const canvaRun = layout([
+  { w: 760 },
+  { w: 520 },
+  { w: 210, y: 150, style: "card" },
+  { w: 200, y: 124, style: "swatch" },
+  { w: 210, y: 150, style: "card" },
+  { w: 820 },
+  { w: 220, y: 148, style: "swatch" },
+  { w: 200, y: 152, style: "card" },
+  { w: 780 },
+]);
+const canvaHazards = obstacles(canvaRun.spans, "shape", "#22D3EE");
 
 export const LEVELS: LevelDef[] = [
   {
@@ -106,42 +198,13 @@ export const LEVELS: LevelDef[] = [
     role: "Technology Consultant",
     period: "2021 to 2023",
     blurb: "Glass towers, decks, and chevrons.",
-    width: 3160,
+    width: accentureRun.width,
     spawn,
-    goal: door(2980),
-    checkpoints: [700, 1680, 2720],
-    platforms: [
-      ground(0, 520),
-      ground(584, 430),
-      step(1054, 138, 130, "glass"),
-      step(1224, 100, 120, "glass"),
-      step(1384, 140, 120, "glass"),
-      ground(1564, 520),
-      step(2148, 146, 120, "glass", true),
-      step(2328, 108, 110, "glass"),
-      step(2478, 146, 110, "glass"),
-      ground(2638, 522),
-    ],
-    hazards: [
-      { x: 200, y: GROUND_Y - 16, w: 18, h: 16, kind: "chevron", patrol: { axis: "x", range: 170, speed: 50, phase: 0 } },
-      spike(528, 48, "#C4B5FD"),
-      { x: 1680, y: GROUND_Y - 16, w: 18, h: 16, kind: "chevron", patrol: { axis: "x", range: 200, speed: 44, phase: 0.4 } },
-      spike(2092, 48, "#C4B5FD"),
-      { x: 2740, y: GROUND_Y - 16, w: 18, h: 16, kind: "chevron", patrol: { axis: "x", range: 120, speed: 42, phase: 0.2 } },
-    ],
-    pickups: [
-      item(150, GROUND_Y, "slide"),
-      item(380, GROUND_Y, "slide"),
-      item(700, GROUND_Y, "slide"),
-      item(900, GROUND_Y, "slide"),
-      item(1090, 138, "slide"),
-      item(1260, 100, "slide"),
-      item(1420, 140, "slide"),
-      item(1760, GROUND_Y, "slide"),
-      item(2200, 146, "slide"),
-      item(2360, 108, "slide"),
-      item(2860, GROUND_Y, "slide"),
-    ],
+    goal: door(accentureRun.spans[accentureRun.spans.length - 1].x + accentureRun.spans[accentureRun.spans.length - 1].w - 170),
+    checkpoints: marks(accentureRun.spans),
+    platforms: accentureRun.platforms,
+    hazards: accentureHazards,
+    pickups: coins(accentureRun.spans, accentureHazards, "slide"),
     skills: [
       {
         id: "transform",
@@ -164,39 +227,13 @@ export const LEVELS: LevelDef[] = [
     role: "Senior Product Manager",
     period: "2023 to 2025",
     blurb: "Boards, pins, and a saved idea.",
-    width: 2920,
+    width: pinterestRun.width,
     spawn,
-    goal: door(2740),
-    checkpoints: [760, 1700, 2480],
-    platforms: [
-      ground(0, 560),
-      ground(624, 480),
-      step(760, 128, 110, "board"),
-      step(1148, 136, 140, "board"),
-      step(1332, 98, 120, "board"),
-      ground(1516, 640),
-      step(2218, 138, 130, "board", true),
-      ground(2410, 510),
-    ],
-    hazards: [
-      { x: 300, y: GROUND_Y - 18, w: 14, h: 18, kind: "pin", patrol: { axis: "y", range: 44, speed: 30, phase: 1.5 } },
-      spike(568, 48, "#E11D38"),
-      { x: 1720, y: GROUND_Y - 18, w: 14, h: 18, kind: "pin", patrol: { axis: "y", range: 44, speed: 34, phase: 0.2 } },
-      { x: 1960, y: GROUND_Y - 18, w: 14, h: 18, kind: "pin", patrol: { axis: "y", range: 40, speed: 28, phase: 1.7 } },
-      spike(2164, 46, "#E11D38"),
-    ],
-    pickups: [
-      item(160, GROUND_Y, "pin"),
-      item(460, GROUND_Y, "pin"),
-      item(790, 128, "pin"),
-      item(860, GROUND_Y, "pin"),
-      item(1188, 136, "pin"),
-      item(1370, 98, "pin"),
-      item(1640, GROUND_Y, "pin"),
-      item(2100, GROUND_Y, "pin"),
-      item(2260, 138, "pin"),
-      item(2600, GROUND_Y, "pin"),
-    ],
+    goal: door(pinterestRun.spans[pinterestRun.spans.length - 1].x + pinterestRun.spans[pinterestRun.spans.length - 1].w - 170),
+    checkpoints: marks(pinterestRun.spans),
+    platforms: pinterestRun.platforms,
+    hazards: pinterestHazards,
+    pickups: coins(pinterestRun.spans, pinterestHazards, "pin"),
     skills: [
       {
         id: "sales",
@@ -219,42 +256,13 @@ export const LEVELS: LevelDef[] = [
     role: "Product Manager",
     period: "2025 to present",
     blurb: "Shapes, type, and a palette.",
-    width: 3210,
+    width: canvaRun.width,
     spawn,
-    goal: door(3020),
-    checkpoints: [700, 1760, 2780],
-    platforms: [
-      ground(0, 500),
-      ground(564, 420),
-      step(1036, 136, 130, "card"),
-      step(1220, 96, 120, "swatch"),
-      step(1394, 136, 120, "card"),
-      ground(1578, 560),
-      step(2200, 144, 110, "card", true),
-      step(2372, 104, 120, "swatch"),
-      step(2552, 140, 110, "card"),
-      ground(2724, 486),
-    ],
-    hazards: [
-      { x: 210, y: GROUND_Y - 18, w: 18, h: 18, kind: "shape", tint: "#22D3EE", patrol: { axis: "x", range: 150, speed: 46, phase: 0 } },
-      spike(508, 48, "#7A3FE4"),
-      { x: 1720, y: GROUND_Y - 18, w: 18, h: 18, kind: "shape", tint: "#C084FC", patrol: { axis: "x", range: 170, speed: 40, phase: 0.5 } },
-      spike(2146, 46, "#14C4C8"),
-      { x: 2840, y: GROUND_Y - 18, w: 18, h: 18, kind: "shape", tint: "#FFB703", patrol: { axis: "x", range: 90, speed: 36, phase: 0.3 } },
-    ],
-    pickups: [
-      item(140, GROUND_Y, "swatch"),
-      item(400, GROUND_Y, "swatch"),
-      item(700, GROUND_Y, "swatch"),
-      item(1080, 136, "swatch"),
-      item(1260, 96, "swatch"),
-      item(1430, 136, "swatch"),
-      item(1760, GROUND_Y, "swatch"),
-      item(2040, GROUND_Y, "swatch"),
-      item(2410, 104, "swatch"),
-      item(2590, 140, "swatch"),
-      item(2900, GROUND_Y, "swatch"),
-    ],
+    goal: door(canvaRun.spans[canvaRun.spans.length - 1].x + canvaRun.spans[canvaRun.spans.length - 1].w - 170),
+    checkpoints: marks(canvaRun.spans),
+    platforms: canvaRun.platforms,
+    hazards: canvaHazards,
+    pickups: coins(canvaRun.spans, canvaHazards, "swatch"),
     skills: [
       {
         id: "sdk",

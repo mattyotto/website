@@ -38,8 +38,8 @@ export function CareerRunSlot() {
         Career Run
       </h2>
       <p className="mt-3 max-w-xl text-base text-muted-foreground">
-        A pixel side scroller through the jobs above. Accenture, then Pinterest, then Canva. Click or tap the game to
-        use the keyboard. The page keeps scrolling until you do.
+        A pixel side scroller through the jobs above. Accenture, then Pinterest, then Canva. Press Go and Matty runs.
+        Tap the game to jump. The rest of the page still scrolls.
       </p>
       <div className="mt-6">{ready ? <CareerRun /> : <GameFrame />}</div>
     </section>

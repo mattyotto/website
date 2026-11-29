@@ -141,7 +141,7 @@ export function createGame(
       announcement = `Level up. ${level.company}. New skills: ${level.skills.map((s) => s.name).join(", ")}.`;
     }
     if (mode === "over") announcement = `Game over. Score ${scoreNow()}. Best ${best}.`;
-    if (mode === "end") announcement = `You shipped it. Score ${scoreNow()}. Best ${best}.`;
+    if (mode === "end") announcement = `Career clear. Score ${scoreNow()}. Best ${best}.`;
     opts.onMode({ mode, announcement });
   }
 
@@ -240,7 +240,7 @@ export function createGame(
     committed = shownScore;
     picked = 0;
     noteScore(shownScore);
-    mode = "levelup";
+    mode = levelIndex === LEVELS.length - 1 ? "end" : "levelup";
     modeTimer = 0;
     announce();
   }

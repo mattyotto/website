@@ -156,7 +156,7 @@ export default function CareerRun() {
 
   const band =
     mode === "title" ? GO_BAND.title : mode === "levelup" ? GO_BAND.levelup : mode === "over" ? GO_BAND.over : mode === "end" ? GO_BAND.end : null;
-  const actionLabel = mode === "title" ? "Play" : mode === "levelup" ? "Continue" : mode === "over" ? "Retry" : mode === "end" ? "Again" : null;
+  const actionLabel = mode === "title" ? "Play" : mode === "levelup" ? "Continue" : mode === "over" ? "Retry" : mode === "end" ? "Play again" : null;
   const hitScale = mode === "title" && !reduced ? 1.1 : 1;
 
   return (

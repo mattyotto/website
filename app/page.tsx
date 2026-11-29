@@ -11,6 +11,7 @@ import { Nav } from "@/components/ui/nav";
 import ExperienceDock from "@/components/ui/experience-dock";
 import HoverRevealCards from "@/components/ui/cards";
 import { MobileThemeToggle } from "@/components/ui/mobile-theme-toggle";
+import { CareerRunSlot } from "@/components/game/career-run-slot";
 
 function PhotoCard({ src, label, width, height }: { src: string; label: string; width: number; height: number }) {
   return (
@@ -150,6 +151,7 @@ export default function Home() {
             <div className="mt-52">
               <ExperienceDock />
             </div>
+            <CareerRunSlot />
           </div>
         </section>
         <section id="projects" className="bg-transparent">

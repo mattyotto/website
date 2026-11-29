@@ -17,7 +17,7 @@ export type DrawHazard = {
 export type DrawPickup = { x: number; y: number; kind: PickupKind; taken: boolean };
 
 export type FrameState = {
-  mode: "title" | "play" | "levelup" | "end";
+  mode: "title" | "play" | "levelup" | "over" | "end";
   levelIndex: number;
   camX: number;
   clock: number;
@@ -30,6 +30,8 @@ export type FrameState = {
   maxHearts: number;
   earned: Skill[];
   collected: number;
+  score: number;
+  best: number;
   player: {
     x: number;
     y: number;
@@ -72,62 +74,68 @@ function visible(x: number, w: number, cam: number) {
 let titleSkies: HTMLCanvasElement[] | null = null;
 
 function drawTitle(ctx: CanvasRenderingContext2D, state: FrameState) {
-  if (!titleSkies) titleSkies = LEVELS.map((level) => bakeSky(level.theme, 128, VIEW_H));
-  titleSkies.forEach((sky, i) => ctx.drawImage(sky, i * 128, 0));
+  const col = VIEW_W / 3;
+  if (!titleSkies) titleSkies = LEVELS.map((level) => bakeSky(level.theme, col, VIEW_H));
+  titleSkies.forEach((sky, i) => ctx.drawImage(sky, i * col, 0));
 
   LEVELS.forEach((level, i) => {
-    const x = i * 128;
+    const x = i * col;
     ctx.fillStyle = level.theme.floorA;
-    ctx.fillRect(x, 150, 128, VIEW_H - 150);
+    ctx.fillRect(x, GROUND_Y - 18, col, VIEW_H - (GROUND_Y - 18));
     ctx.fillStyle = level.theme.accent;
-    ctx.fillRect(x, 150, 128, 3);
+    ctx.fillRect(x, GROUND_Y - 18, col, 3);
     if (level.theme.scenery === "towers") {
       ctx.fillStyle = "#3A2068";
-      ctx.fillRect(x + 18, 78, 28, 72);
-      ctx.fillRect(x + 58, 96, 22, 54);
+      ctx.fillRect(x + 16, 96, 26, 90);
+      ctx.fillRect(x + 52, 120, 22, 66);
       ctx.fillStyle = "#F0D48A";
-      ctx.fillRect(x + 24, 90, 2, 3);
-      ctx.fillRect(x + 32, 90, 2, 3);
-      ctx.fillRect(x + 24, 102, 2, 3);
+      ctx.fillRect(x + 22, 112, 2, 3);
+      ctx.fillRect(x + 30, 112, 2, 3);
       ctx.fillStyle = "#DDD6FE";
-      ctx.fillRect(x + 70, 86, 3, 8);
-      ctx.fillRect(x + 73, 89, 4, 3);
-      ctx.fillRect(x + 77, 86, 3, 8);
+      ctx.fillRect(x + 62, 108, 3, 8);
+      ctx.fillRect(x + 65, 111, 4, 3);
+      ctx.fillRect(x + 69, 108, 3, 8);
     } else if (level.theme.scenery === "boards") {
       ctx.fillStyle = "#C48955";
-      ctx.fillRect(x + 28, 78, 70, 58);
+      ctx.fillRect(x + 18, 100, 70, 62);
       ctx.fillStyle = "#FFF8F4";
-      ctx.fillRect(x + 36, 86, 54, 40);
+      ctx.fillRect(x + 26, 108, 54, 42);
       ctx.fillStyle = "#E24B5A";
-      ctx.fillRect(x + 40, 90, 46, 24);
+      ctx.fillRect(x + 30, 114, 46, 24);
       ctx.fillStyle = "#E11D38";
-      ctx.fillRect(x + 60, 80, 5, 5);
+      ctx.fillRect(x + 50, 102, 5, 5);
     } else {
       ctx.fillStyle = "#14C4C8";
       ctx.beginPath();
-      ctx.arc(x + 46, 100, 16, 0, Math.PI * 2);
+      ctx.arc(x + 36, 128, 16, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#7A3FE4";
-      ctx.fillRect(x + 70, 86, 28, 28);
+      ctx.fillRect(x + 60, 112, 28, 28);
       ctx.fillStyle = "#FFB703";
-      ctx.fillRect(x + 74, 112, 8, 10);
+      ctx.fillRect(x + 64, 144, 8, 10);
       ctx.fillStyle = "#FF6B6B";
-      ctx.fillRect(x + 84, 112, 8, 10);
+      ctx.fillRect(x + 74, 144, 8, 10);
     }
-    drawTextCentered(ctx, level.company, x + 64, 52, CREAM, 1, true);
+    drawTextCentered(ctx, level.company, x + col / 2, 58, CREAM, 1, true);
   });
 
   ctx.fillStyle = "#100C16";
-  ctx.fillRect(0, 0, VIEW_W, 44);
+  ctx.fillRect(0, 0, VIEW_W, 48);
   ctx.fillStyle = GOLD;
-  ctx.fillRect(0, 44, VIEW_W, 2);
+  ctx.fillRect(0, 48, VIEW_W, 2);
   drawTextCentered(ctx, "CAREER RUN", VIEW_W / 2, 6, GOLD, 2, true);
-  drawTextCentered(ctx, "He runs. You jump.", VIEW_W / 2, 28, CREAM, 1);
+  drawTextCentered(ctx, "Tap to jump", VIEW_W / 2, 28, CREAM, 1);
 
-  const bob = state.reduced ? 0 : Math.sin(state.decor * 2.2) * 1.2;
-  drawShadow(ctx, VIEW_W / 2, 176, 0);
-  drawMatty(ctx, VIEW_W / 2, 176 + bob, "idle", 0, 1, !state.reduced && state.decor % 3.4 > 3.15);
-  drawPixelButton(ctx, GO_BAND.title, "Go");
+  const t = state.decor;
+  const breathe = state.reduced ? 0 : Math.sin(t * 2.3) * 1.8;
+  const sway = state.reduced ? 0 : Math.sin(t * 1.15) * 1.5;
+  const phase = t % 4.4;
+  const fidget = !state.reduced && phase > 3.65 ? Math.sin(((phase - 3.65) / 0.75) * Math.PI) * 4 : 0;
+  const blink = !state.reduced && phase > 1.9 && phase < 2.08;
+  drawShadow(ctx, VIEW_W / 2 + sway, GROUND_Y, breathe + fidget);
+  drawMatty(ctx, VIEW_W / 2 + sway, GROUND_Y - breathe - fidget, "idle", 0, 1, blink);
+  const pulse = state.reduced ? 1 : 1 + Math.sin(t * 4.6) * 0.075;
+  drawPixelButton(ctx, GO_BAND.title, "Play", pulse);
 }
 
 function drawWorld(ctx: CanvasRenderingContext2D, state: FrameState) {
@@ -249,12 +257,12 @@ function drawChips(ctx: CanvasRenderingContext2D, skills: Skill[], y0: number) {
 function drawHud(ctx: CanvasRenderingContext2D, state: FrameState) {
   const level = LEVELS[state.levelIndex];
   for (let i = 0; i < state.maxHearts; i++) drawHeart(ctx, 8 + i * 10, 6, i < state.hearts);
-  const frac = `${state.levelIndex + 1}/3`;
-  drawTextShadowed(ctx, frac, VIEW_W - 8 - textWidth(frac, 1), 6, CREAM, 1);
-  const got = `${state.collected}/${level.pickups.length}`;
-  drawTextShadowed(ctx, got, VIEW_W - 8 - textWidth(got, 1), 16, GOLD, 1);
+  const score = String(state.score);
+  const best = `HI ${state.best}`;
+  drawTextShadowed(ctx, score, VIEW_W - 8 - textWidth(score, 1), 6, GOLD, 1);
+  drawTextShadowed(ctx, best, VIEW_W - 8 - textWidth(best, 1), 16, CREAM, 1);
   drawTextCentered(ctx, level.company, VIEW_W / 2, 6, CREAM, 1, true);
-  if (state.earned.length) drawChips(ctx, state.earned, 20);
+  if (state.earned.length) drawChips(ctx, state.earned, 28);
 
   const progress = Math.max(0, Math.min(1, state.player.x / level.goal.x));
   ctx.fillStyle = "#07040E";
@@ -264,9 +272,9 @@ function drawHud(ctx: CanvasRenderingContext2D, state: FrameState) {
 }
 
 function drawBanner(ctx: CanvasRenderingContext2D, state: FrameState) {
-  if (state.introT > 2.5) return;
+  if (state.introT > 1.05) return;
   const level = LEVELS[state.levelIndex];
-  const alpha = !state.reduced && state.introT > 2 ? 1 - (state.introT - 2) / 0.5 : 1;
+  const alpha = !state.reduced && state.introT > 0.72 ? 1 - (state.introT - 0.72) / 0.33 : 1;
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   panel(ctx, 46, 52, 292, 58, level.theme.accent);
@@ -280,14 +288,14 @@ function drawLevelUp(ctx: CanvasRenderingContext2D, state: FrameState) {
   const level = LEVELS[state.levelIndex];
   ctx.fillStyle = "rgba(8,6,14,0.82)";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  const panelY = state.earned.length > 3 ? 56 : 64;
+  const panelY = 92;
   if (!state.reduced) {
     const bob = Math.sin(state.decor * 3) * 1;
     drawMatty(ctx, VIEW_W / 2, panelY + bob, "win", 0, 1, false);
   } else {
     drawMatty(ctx, VIEW_W / 2, panelY, "win", 0, 1, false);
   }
-  const h = 174 - panelY;
+  const h = 250 - panelY;
   panel(ctx, 22, panelY, 340, h, level.theme.accent);
   let y = panelY + 6;
   drawTextCentered(ctx, "LEVEL UP", VIEW_W / 2, y, GOLD, 2, true);
@@ -304,7 +312,7 @@ function drawLevelUp(ctx: CanvasRenderingContext2D, state: FrameState) {
     drawSkillIcon(ctx, skill.id, 36, y - 1);
     drawText(ctx, skill.name, 50, y, CREAM, 1);
     y += 9;
-    for (const line of wrapText(skill.detail, 280, 1)) {
+    for (const line of wrapText(skill.detail, VIEW_W - 80, 1)) {
       drawText(ctx, line, 50, y, MUTED, 1);
       y += 8;
     }
@@ -318,31 +326,39 @@ function drawEnd(ctx: CanvasRenderingContext2D, state: FrameState) {
   titleSkies.forEach((sky, i) => ctx.drawImage(sky, i * 128, 0));
   ctx.fillStyle = "rgba(8,6,14,0.78)";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  drawMatty(ctx, 64, 156, "win", 0, 1, false);
-  panel(ctx, 108, 18, 256, 150, GOLD);
-  drawTextCentered(ctx, "SHIPPED", 236, 38, GOLD, 2, true);
-  drawTextCentered(ctx, "You shipped it.", 236, 60, CREAM, 1);
-  drawTextCentered(ctx, "Three companies. Six skills.", 236, 72, MUTED, 1);
-  let y = 90;
+  drawMatty(ctx, VIEW_W / 2, 78, "win", 0, 1, false);
+  panel(ctx, 24, 86, VIEW_W - 48, 164, GOLD);
+  drawTextCentered(ctx, "SHIPPED", VIEW_W / 2, 96, GOLD, 2, true);
+  drawTextCentered(ctx, `Score ${state.score}`, VIEW_W / 2, 118, CREAM, 1);
+  drawTextCentered(ctx, `Best ${state.best}`, VIEW_W / 2, 130, MUTED, 1);
+  let y = 148;
   for (const skill of state.earned) {
-    drawSkillIcon(ctx, skill.id, 124, y - 1);
-    drawText(ctx, skill.name, 138, y, CREAM, 1);
+    drawSkillIcon(ctx, skill.id, 40, y - 1);
+    drawText(ctx, skill.name, 54, y, CREAM, 1);
     y += 12;
   }
   drawPixelButton(ctx, GO_BAND.end, "Again");
 }
 
 export const GO_BAND = {
-  title: { y: 88, w: 84, h: 28 },
-  levelup: { y: 182, w: 148, h: 26 },
-  end: { y: 182, w: 112, h: 26 },
+  title: { y: 118, w: 112, h: 32 },
+  levelup: { y: 262, w: 156, h: 30 },
+  over: { y: 188, w: 124, h: 32 },
+  end: { y: 262, w: 120, h: 30 },
 };
 
 function drawPixelButton(
   ctx: CanvasRenderingContext2D,
   band: { y: number; w: number; h: number },
   label: string,
+  scale = 1,
 ) {
+  const cx = VIEW_W / 2;
+  const cy = band.y + band.h / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.translate(-cx, -cy);
   const x = Math.round((VIEW_W - band.w) / 2);
   const y = band.y;
   ctx.fillStyle = "#062812";
@@ -358,9 +374,20 @@ function drawPixelButton(
   ctx.fillRect(x + 3, y + 3, band.w - 6, 2);
   ctx.fillStyle = "#14963A";
   ctx.fillRect(x + 3, y + band.h - 5, band.w - 6, 2);
-  const scale = label.length > 9 ? 1 : 2;
-  const textY = y + Math.floor((band.h - 7 * scale) / 2);
-  drawTextCentered(ctx, label, VIEW_W / 2, textY, "#062812", scale);
+  const textScale = label.length > 9 ? 1 : 2;
+  const textY = y + Math.floor((band.h - 7 * textScale) / 2);
+  drawTextCentered(ctx, label, VIEW_W / 2, textY, "#062812", textScale);
+  ctx.restore();
+}
+
+function drawGameOver(ctx: CanvasRenderingContext2D, state: FrameState) {
+  ctx.fillStyle = "rgba(8,6,14,0.84)";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(ctx, 36, 78, VIEW_W - 72, 150, "#E23B4A");
+  drawTextCentered(ctx, "GAME OVER", VIEW_W / 2, 96, "#FF8A9A", 2, true);
+  drawTextCentered(ctx, `Score ${state.score}`, VIEW_W / 2, 126, CREAM, 1);
+  drawTextCentered(ctx, `Best ${state.best}`, VIEW_W / 2, 142, GOLD, 1);
+  drawPixelButton(ctx, GO_BAND.over, "Retry");
 }
 
 export function render(ctx: CanvasRenderingContext2D, state: FrameState) {
@@ -399,5 +426,6 @@ export function render(ctx: CanvasRenderingContext2D, state: FrameState) {
     drawLevelUp(ctx, state);
     drawHud(ctx, state);
   }
+  if (state.mode === "over") drawGameOver(ctx, state);
   if (state.mode === "end") drawEnd(ctx, state);
 }

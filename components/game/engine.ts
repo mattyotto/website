@@ -16,6 +16,8 @@ import {
   VIEW_W,
 } from "./types";
 
+const BEST_KEY = "career-run-best";
+
 type RuntimePlatform = PlatformDef & {
   baseX: number;
   baseY: number;
@@ -99,6 +101,15 @@ export function createGame(
   let camX = 0;
   let earned: Skill[] = [];
   let collected: boolean[] = [];
+  let committed = 0;
+  let shownScore = 0;
+  let picked = 0;
+  let best = 0;
+  try {
+    best = Math.max(0, Number(sessionStorage.getItem(BEST_KEY)) || 0);
+  } catch {
+    best = 0;
+  }
   let platforms: RuntimePlatform[] = [];
   let layers: FrameState["layers"] = null;
   const input: Input = { jump: false };
@@ -123,12 +134,13 @@ export function createGame(
 
   function announce() {
     const level = LEVELS[levelIndex];
-    let announcement = "Career Run. Press Go. Matty runs, and you jump.";
+    let announcement = "Career Run. Press Play. Tap to jump.";
     if (mode === "play") announcement = `Level ${levelIndex + 1} of 3. ${level.company}. ${level.role}.`;
     if (mode === "levelup") {
       announcement = `Level up. ${level.company}. New skills: ${level.skills.map((s) => s.name).join(", ")}.`;
     }
-    if (mode === "end") announcement = `You shipped it. Skills: ${earned.map((s) => s.name).join(", ")}.`;
+    if (mode === "over") announcement = `Game over. Score ${scoreNow()}. Best ${best}.`;
+    if (mode === "end") announcement = `You shipped it. Score ${scoreNow()}. Best ${best}.`;
     opts.onMode({ mode, announcement });
   }
 
@@ -142,6 +154,7 @@ export function createGame(
       prevY: p.y,
     }));
     collected = level.pickups.map(() => false);
+    picked = 0;
     player = {
       x: level.spawn.x,
       y: level.spawn.y,
@@ -170,15 +183,43 @@ export function createGame(
     };
   }
 
+  function levelPoints() {
+    const origin = LEVELS[levelIndex]?.spawn.x ?? 0;
+    return picked * 100 + Math.floor(Math.max(0, player.x - origin) / 5);
+  }
+
+  function scoreNow() {
+    if (mode !== "play") return shownScore;
+    return committed + levelPoints();
+  }
+
+  function noteScore(score = mode === "play" ? committed + levelPoints() : shownScore) {
+    if (score <= best) return;
+    best = score;
+    try {
+      sessionStorage.setItem(BEST_KEY, String(best));
+    } catch {
+      /* session storage can be blocked */
+    }
+  }
+
+  function gameOver() {
+    if (mode !== "play") return;
+    shownScore = committed + levelPoints();
+    noteScore(shownScore);
+    mode = "over";
+    modeTimer = 0;
+    announce();
+  }
+
   function hurt() {
     if (player.iframe > 0 || mode !== "play") return;
     player.hearts -= 1;
     flash = 0.22;
     if (!reduced) shake = 0.2;
     if (player.hearts <= 0) {
-      player.hearts = MAX_HEARTS;
-      const spawn = LEVELS[levelIndex].spawn;
-      player.checkpoint = { x: spawn.x, y: spawn.y };
+      gameOver();
+      return;
     }
     player.x = player.checkpoint.x;
     player.y = player.checkpoint.y;
@@ -194,7 +235,19 @@ export function createGame(
     for (const skill of level.skills) {
       if (!earned.some((have) => have.id === skill.id)) earned.push(skill);
     }
+    shownScore = committed + levelPoints();
+    committed = shownScore;
+    picked = 0;
+    noteScore(shownScore);
     mode = "levelup";
+    modeTimer = 0;
+    announce();
+  }
+
+  function retryLevel() {
+    loadLevel();
+    mode = "play";
+    jumpLock = true;
     modeTimer = 0;
     announce();
   }
@@ -202,6 +255,9 @@ export function createGame(
   function beginPlaying() {
     levelIndex = 0;
     earned = [];
+    committed = 0;
+    shownScore = 0;
+    picked = 0;
     loadLevel();
     mode = "play";
     jumpLock = true;
@@ -224,6 +280,10 @@ export function createGame(
         modeTimer = 0;
         announce();
       }
+      return;
+    }
+    if (mode === "over") {
+      retryLevel();
       return;
     }
     if (mode === "title" || mode === "end") beginPlaying();
@@ -375,7 +435,10 @@ export function createGame(
 
     level.pickups.forEach((pk, i) => {
       if (collected[i]) return;
-      if (overlaps(body(), { x: pk.x, y: pk.y, w: 14, h: 14 })) collected[i] = true;
+      if (overlaps(body(), { x: pk.x, y: pk.y, w: 14, h: 14 })) {
+        collected[i] = true;
+        picked += 1;
+      }
     });
 
     if (overlaps(body(), level.goal)) {
@@ -388,12 +451,14 @@ export function createGame(
       const inset = hz.kind === "spike" ? 1 : 3;
       const shrunk = { x: box.x + inset, y: box.y + inset, w: box.w - inset * 2, h: box.h - inset * 2 };
       if (shrunk.w > 0 && shrunk.h > 0 && overlaps(body(), shrunk)) {
-        hurt();
+        if (hz.kind === "spike") gameOver();
+        else hurt();
         return;
       }
     }
 
-    if (player.y > 270) hurt();
+    if (player.y > VIEW_H + 24) gameOver();
+    noteScore();
   }
 
   function frameOf(): FrameState {
@@ -412,6 +477,8 @@ export function createGame(
       maxHearts: MAX_HEARTS,
       earned,
       collected: collected.filter(Boolean).length,
+      score: scoreNow(),
+      best,
       player: {
         x: player.x,
         y: player.y,

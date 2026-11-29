@@ -78,16 +78,16 @@ function step(x: number, y: number, w: number, style: PlatformStyle): PlatformDe
   return { x, y, w, h: 18, style };
 }
 
-const GAP = 36;
+const GAP = 42;
 
 type Span = { x: number; y: number; w: number; style: PlatformStyle };
 
-function layout(segs: { w: number; y?: number; style?: PlatformStyle }[]) {
+function layout(segs: { w: number; rise?: number; style?: PlatformStyle }[]) {
   const platforms: PlatformDef[] = [];
   const spans: Span[] = [];
   let x = 0;
   segs.forEach((seg, i) => {
-    const y = seg.y ?? GROUND_Y;
+    const y = GROUND_Y - (seg.rise ?? 0);
     const style = seg.style ?? "ground";
     platforms.push(style === "ground" ? ground(x, seg.w) : step(x, y, seg.w, style));
     spans.push({ x, y, w: seg.w, style });
@@ -99,19 +99,17 @@ function layout(segs: { w: number; y?: number; style?: PlatformStyle }[]) {
 
 function obstacles(spans: Span[], kind: HazardDef["kind"], tint: string): HazardDef[] {
   const hazards: HazardDef[] = [];
+  const finish = spans[spans.length - 1];
   for (const span of spans) {
-    if (span.style !== "ground") continue;
-    const spots = span.w > 640 ? [0.42, 0.72] : span.w > 460 ? [0.58] : [];
-    for (const t of spots) {
-      hazards.push({
-        x: Math.round(span.x + span.w * t),
-        y: span.y - 16,
-        w: 18,
-        h: 16,
-        kind,
-        tint,
-      });
-    }
+    if (span.style !== "ground" || span === finish || span.w < 340) continue;
+    hazards.push({
+      x: span.x + 200,
+      y: span.y - 16,
+      w: 18,
+      h: 16,
+      kind,
+      tint,
+    });
   }
   for (let i = 0; i < spans.length - 1; i++) {
     const gapStart = spans[i].x + spans[i].w;
@@ -154,40 +152,26 @@ function door(x: number) {
 const spawn = { x: 36, y: GROUND_Y - PLAYER_H };
 
 const accentureRun = layout([
-  { w: 780 },
-  { w: 520 },
-  { w: 200, y: 150, style: "glass" },
-  { w: 190, y: 124, style: "glass" },
-  { w: 200, y: 150, style: "glass" },
-  { w: 760 },
-  { w: 500 },
-  { w: 220, y: 148, style: "glass" },
-  { w: 820 },
+  { w: 420 },
+  { w: 220 },
+  { w: 150, rise: 22, style: "glass" },
+  { w: 280 },
 ]);
 const accentureHazards = obstacles(accentureRun.spans, "chevron", "#C4B5FD");
 
 const pinterestRun = layout([
-  { w: 800 },
-  { w: 540 },
-  { w: 210, y: 150, style: "board" },
-  { w: 200, y: 124, style: "board" },
-  { w: 210, y: 150, style: "board" },
-  { w: 840 },
-  { w: 230, y: 148, style: "board" },
-  { w: 800 },
+  { w: 400 },
+  { w: 200, rise: 24, style: "board" },
+  { w: 210 },
+  { w: 260 },
 ]);
 const pinterestHazards = obstacles(pinterestRun.spans, "pin", "#E11D38");
 
 const canvaRun = layout([
-  { w: 760 },
-  { w: 520 },
-  { w: 210, y: 150, style: "card" },
-  { w: 200, y: 124, style: "swatch" },
-  { w: 210, y: 150, style: "card" },
-  { w: 820 },
-  { w: 220, y: 148, style: "swatch" },
-  { w: 200, y: 152, style: "card" },
-  { w: 780 },
+  { w: 390 },
+  { w: 160, rise: 22, style: "card" },
+  { w: 150, rise: 24, style: "swatch" },
+  { w: 280 },
 ]);
 const canvaHazards = obstacles(canvaRun.spans, "shape", "#22D3EE");
 

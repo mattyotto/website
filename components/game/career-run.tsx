@@ -25,7 +25,7 @@ export default function CareerRun() {
   const activeRef = useRef(true);
   const modeRef = useRef<Mode>("title");
   const [mode, setMode] = useState<Mode>("title");
-  const [live, setLive] = useState("Career Run. Press Go. Matty runs, and you jump.");
+  const [live, setLive] = useState("Career Run. Press Play. Tap to jump.");
   const [engaged, setEngaged] = useState(false);
   const [reduced, setReduced] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -102,13 +102,8 @@ export default function CareerRun() {
     const canvas = canvasRef.current;
     if (!frame || !canvas) return;
     const fit = () => {
-      const max = frame.clientWidth;
-      if (max >= VIEW_W) {
-        const scale = Math.max(1, Math.floor(max / VIEW_W));
-        setBox({ w: VIEW_W * scale, h: VIEW_H * scale });
-      } else {
-        setBox({ w: Math.max(1, Math.floor(max)), h: Math.max(1, Math.round((max * VIEW_H) / VIEW_W)) });
-      }
+      const size = Math.max(1, Math.round(Math.min(frame.clientWidth, 520)));
+      setBox({ w: size, h: size });
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -159,8 +154,10 @@ export default function CareerRun() {
     };
   }, []);
 
-  const band = mode === "title" ? GO_BAND.title : mode === "levelup" ? GO_BAND.levelup : mode === "end" ? GO_BAND.end : null;
-  const actionLabel = mode === "title" ? "Go" : mode === "levelup" ? "Continue" : mode === "end" ? "Again" : null;
+  const band =
+    mode === "title" ? GO_BAND.title : mode === "levelup" ? GO_BAND.levelup : mode === "over" ? GO_BAND.over : mode === "end" ? GO_BAND.end : null;
+  const actionLabel = mode === "title" ? "Play" : mode === "levelup" ? "Continue" : mode === "over" ? "Retry" : mode === "end" ? "Again" : null;
+  const hitScale = mode === "title" && !reduced ? 1.1 : 1;
 
   return (
     <div ref={shellRef}>
@@ -207,9 +204,9 @@ export default function CareerRun() {
                   className="absolute z-10 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3DDC57]"
                   style={{
                     left: "50%",
-                    top: `${(band.y / VIEW_H) * 100}%`,
-                    width: `${(band.w / VIEW_W) * 100}%`,
-                    height: `${(band.h / VIEW_H) * 100}%`,
+                    top: `${((band.y - (band.h * (hitScale - 1)) / 2) / VIEW_H) * 100}%`,
+                    width: `${((band.w * hitScale) / VIEW_W) * 100}%`,
+                    height: `${((band.h * hitScale) / VIEW_H) * 100}%`,
                     transform: "translateX(-50%)",
                     touchAction: "none",
                   }}
@@ -229,14 +226,6 @@ export default function CareerRun() {
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-muted-foreground">
-        Matty runs on his own. Tap or click the game to jump. Space, up, or W also jump. Esc gives those keys back to the page.
-      </p>
-      {reduced && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          Reduced motion is on. The run still plays, without camera shake or drifting backgrounds.
-        </p>
-      )}
       <p className="sr-only" aria-live="polite">
         {live}
       </p>

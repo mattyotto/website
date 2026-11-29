@@ -1,22 +1,22 @@
-export const VIEW_W = 384;
-export const VIEW_H = 216;
-export const GROUND_Y = 176;
+export const VIEW_W = 320;
+export const VIEW_H = 320;
+export const GROUND_Y = 250;
 export const PLAYER_W = 12;
 export const PLAYER_H = 22;
 export const MAX_HEARTS = 4;
 
-export const GRAVITY = 1000;
-export const JUMP_V = -350;
-export const MAX_FALL = 520;
-export const RUN_SPEED = 112;
-export const COYOTE = 0.14;
-export const JUMP_BUFFER = 0.12;
+export const GRAVITY = 1760;
+export const JUMP_V = -480;
+export const MAX_FALL = 680;
+export const RUN_SPEED = 198;
+export const COYOTE = 0.1;
+export const JUMP_BUFFER = 0.1;
 
-/** Auto-run jump is timed by eye. Keep gaps and steps inside a wide window. */
-export const MAX_JUMP_GAP = 40;
+/** Fast auto-run. Jump travels about 108px and rises about 65px. */
+export const MAX_JUMP_GAP = 52;
 export const MAX_JUMP_UP = 30;
 
-export type Mode = "title" | "play" | "levelup" | "end";
+export type Mode = "title" | "play" | "levelup" | "over" | "end";
 
 export type Mover = {
   axis: "x" | "y";

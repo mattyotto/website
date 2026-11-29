@@ -1,5 +1,5 @@
 import type { LevelDef, PlatformStyle, Theme } from "./types";
-import { VIEW_H, VIEW_W } from "./types";
+import { GROUND_Y, VIEW_H, VIEW_W } from "./types";
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -76,7 +76,7 @@ function fillTri(ctx: CanvasRenderingContext2D, x: number, y: number, s: number,
 
 function drawTowers(ctx: CanvasRenderingContext2D, level: LevelDef, far: boolean) {
   const rng = mulberry32(far ? 11 : 29);
-  const base = far ? 122 : 156;
+  const base = far ? Math.round(VIEW_H * 0.58) : GROUND_Y - 12;
   const body = far ? "#3C2770" : "#6A48A4";
   const roof = far ? "#53408A" : "#8C6CC0";
   const side = far ? "#241448" : "#3A2068";
@@ -114,7 +114,7 @@ function drawBoards(ctx: CanvasRenderingContext2D, level: LevelDef, far: boolean
   for (let x = 12; x < level.width; x += (far ? 78 : 110) + Math.floor(rng() * 36)) {
     const w = (far ? 40 : 58) + Math.floor(rng() * 28);
     const h = (far ? 30 : 42) + Math.floor(rng() * 26);
-    const y = (far ? 22 : 36) + Math.floor(rng() * 30);
+    const y = (far ? 52 : 78) + Math.floor(rng() * 64);
     ctx.fillStyle = far ? "#6A3A28" : "#8A4E30";
     ctx.fillRect(x + 4, y + 4, w, h);
     ctx.fillStyle = far ? "#A56B45" : "#D29A62";
@@ -139,7 +139,7 @@ function drawStudio(ctx: CanvasRenderingContext2D, level: LevelDef, far: boolean
   const palette = ["#14C4C8", "#7A3FE4", "#2F6FE8", "#FFB703", "#FF6B6B", "#F4F0FF"];
   for (let x = 16; x < level.width; x += (far ? 64 : 96) + Math.floor(rng() * 40)) {
     const kind = Math.floor(rng() * 4);
-    const y = 16 + Math.floor(rng() * (far ? 70 : 52));
+    const y = 52 + Math.floor(rng() * (far ? 90 : 70));
     const col = palette[Math.floor(rng() * palette.length)];
     const s = (far ? 12 : 18) + Math.floor(rng() * 16);
     const shadow = "#120A1C";
@@ -187,7 +187,7 @@ export function drawFloor(
   theme: Theme,
   reduced: boolean,
 ) {
-  const horizon = 102;
+  const horizon = Math.round(VIEW_H * 0.46);
   const scroll = (reduced ? camX * 0.2 : camX) * 0.55;
   for (let i = 0; i < 12; i++) {
     const t0 = i / 12;

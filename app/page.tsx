@@ -11,6 +11,7 @@ import { Nav } from "@/components/ui/nav";
 import ExperienceDock from "@/components/ui/experience-dock";
 import HoverRevealCards from "@/components/ui/cards";
 import { MobileThemeToggle } from "@/components/ui/mobile-theme-toggle";
+import { CareerRunSlot } from "@/components/game/career-run-slot";
 
 function PhotoCard({ src, label, width, height }: { src: string; label: string; width: number; height: number }) {
   return (
@@ -147,7 +148,10 @@ export default function Home() {
         <section id="about" className="py-20 px-4 bg-transparent flex items-center justify-center">
           <div className="max-w-4xl mx-auto w-full">
             <MagicText text="👋 I'm Matty. I bridge product, data, and delivery. Six years in tech. I care about simple things that work: clean interfaces, smart automations and shipping stuff that matters." />
-            <div className="mt-52">
+            <div className="mt-16">
+              <CareerRunSlot />
+            </div>
+            <div className="mt-16 md:mt-32">
               <ExperienceDock />
             </div>
           </div>

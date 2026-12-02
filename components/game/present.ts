@@ -246,23 +246,27 @@ function drawGoal(ctx: CanvasRenderingContext2D, x: number) {
   checker(ctx, px + 3, top, 5, rows, cell);
 }
 
-function drawSkillRow(ctx: CanvasRenderingContext2D, skills: Skill[], fresh: Set<string>, y: number) {
-  const span = VIEW_W - 16;
+function drawSkillGrid(
+  ctx: CanvasRenderingContext2D,
+  skills: Skill[],
+  fresh: Set<string>,
+  originY: number,
+  cols: number,
+  showNew: boolean,
+) {
+  const colW = (VIEW_W - 16) / cols;
+  const rowH = showNew ? 50 : 40;
   skills.forEach((skill, i) => {
-    const cx = 8 + ((i + 0.5) * span) / skills.length;
-    const isNew = fresh.has(skill.id);
-    ctx.fillStyle = isNew ? "#3A2A12" : "rgba(8,6,14,0.55)";
-    ctx.fillRect(cx - 8, y - 2, 16, 16);
-    if (isNew) {
-      ctx.fillStyle = GOLD;
-      ctx.fillRect(cx - 8, y - 2, 16, 1);
-      ctx.fillRect(cx - 8, y + 13, 16, 1);
-      ctx.fillRect(cx - 8, y - 2, 1, 16);
-      ctx.fillRect(cx + 7, y - 2, 1, 16);
-    }
-    drawSkillIcon(ctx, skill.id, cx - 5, y);
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const cx = 8 + colW * (col + 0.5);
+    const top = originY + row * rowH;
+    const isNew = showNew && fresh.has(skill.id);
+    const iconY = showNew ? top + 10 : top;
+    if (isNew) drawTextCentered(ctx, "NEW", cx, top, GOLD, 1);
+    drawSkillIcon(ctx, skill.id, Math.round(cx - 5), iconY);
     skill.lines.forEach((line, li) => {
-      drawTextCentered(ctx, line, cx, y + 16 + li * 8, isNew ? GOLD : MUTED, 1);
+      drawTextCentered(ctx, line, cx, iconY + 12 + li * 8, isNew ? GOLD : CREAM, 1);
     });
   });
 }
@@ -282,20 +286,6 @@ function drawHud(ctx: CanvasRenderingContext2D, state: FrameState) {
   ctx.fillRect(0, VIEW_H - 3, Math.round(VIEW_W * progress), 3);
 }
 
-function drawBanner(ctx: CanvasRenderingContext2D, state: FrameState) {
-  if (state.introT > 1.05) return;
-  const level = LEVELS[state.levelIndex];
-  const alpha = !state.reduced && state.introT > 0.72 ? 1 - (state.introT - 0.72) / 0.33 : 1;
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, alpha);
-  panel(ctx, 16, 58, VIEW_W - 32, 96, level.theme.accent);
-  const logo = companyLogoSize(level.id);
-  drawCompanyLogo(ctx, level.id, (VIEW_W - logo.w) / 2, 66);
-  drawTextCentered(ctx, level.role, VIEW_W / 2, 96, CREAM, 1);
-  drawTextCentered(ctx, level.blurb, VIEW_W / 2, 112, MUTED, 1);
-  ctx.restore();
-}
-
 function drawLevelUp(ctx: CanvasRenderingContext2D, state: FrameState) {
   const level = LEVELS[state.levelIndex];
   ctx.fillStyle = "rgba(8,6,14,0.86)";
@@ -311,22 +301,22 @@ function drawLevelUp(ctx: CanvasRenderingContext2D, state: FrameState) {
   y += 12;
   drawTextCentered(ctx, level.period, VIEW_W / 2, y, MUTED, 1);
   y += 16;
-  drawTextCentered(ctx, "Skills", VIEW_W / 2, y, GOLD, 1);
-  drawSkillRow(ctx, state.earned, new Set(level.skills.map((skill) => skill.id)), y + 14);
+  drawTextCentered(ctx, "Skills acquired", VIEW_W / 2, y, GOLD, 1);
+  drawSkillGrid(ctx, level.skills, new Set(), y + 14, 2, false);
   drawPixelButton(ctx, GO_BAND.levelup, "Continue");
 }
 
 function drawEnd(ctx: CanvasRenderingContext2D, state: FrameState) {
   if (!titleSkies) titleSkies = LEVELS.map((level) => bakeSky(level.theme, 128, VIEW_H));
   titleSkies.forEach((sky, i) => ctx.drawImage(sky, i * 128, 0));
-  ctx.fillStyle = "rgba(8,6,14,0.78)";
+  ctx.fillStyle = "rgba(8,6,14,0.9)";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  drawTextCentered(ctx, "CAREER CLEAR", VIEW_W / 2, 36, GOLD, 2, true);
-  drawTextCentered(ctx, `Score ${state.score}`, VIEW_W / 2, 64, CREAM, 1);
-  drawTextCentered(ctx, `Best ${state.best}`, VIEW_W / 2, 78, MUTED, 1);
-  drawTextCentered(ctx, "Skills", VIEW_W / 2, 104, GOLD, 1);
+  drawTextCentered(ctx, "CAREER CLEAR", VIEW_W / 2, 16, GOLD, 2, true);
+  drawTextCentered(ctx, `Score ${state.score}`, VIEW_W / 2, 38, CREAM, 1);
+  drawTextCentered(ctx, `Best ${state.best}`, VIEW_W / 2, 50, MUTED, 1);
   const fresh = new Set(LEVELS[state.levelIndex].skills.map((skill) => skill.id));
-  drawSkillRow(ctx, state.earned, fresh, 122);
+  drawSkillGrid(ctx, state.earned, fresh, 68, 3, true);
+  drawTextCentered(ctx, "Excited for what's next", VIEW_W / 2, 176, CREAM, 1);
   drawPixelButton(ctx, GO_BAND.end, "Play again");
 }
 
@@ -334,7 +324,7 @@ export const GO_BAND = {
   title: { y: 118, w: 112, h: 32 },
   levelup: { y: 214, w: 156, h: 30 },
   over: { y: 188, w: 124, h: 32 },
-  end: { y: 200, w: 168, h: 32 },
+  end: { y: 196, w: 168, h: 32 },
 };
 
 function drawPixelButton(
@@ -407,15 +397,7 @@ export function render(ctx: CanvasRenderingContext2D, state: FrameState) {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 
-  if (state.mode === "play" && state.introT < 0.22 && !state.reduced) {
-    ctx.fillStyle = `rgba(0,0,0,${1 - state.introT / 0.22})`;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  }
-
-  if (state.mode === "play") {
-    drawHud(ctx, state);
-    drawBanner(ctx, state);
-  }
+  if (state.mode === "play") drawHud(ctx, state);
   if (state.mode === "levelup") drawLevelUp(ctx, state);
   if (state.mode === "over") drawGameOver(ctx, state);
   if (state.mode === "end") drawEnd(ctx, state);

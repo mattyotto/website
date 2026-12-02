@@ -204,7 +204,7 @@ export const LEVELS: LevelDef[] = [
     pickups: coins(accentureRun.spans, accentureHazards, "accenture"),
     skills: [
       { id: "soft", name: "Soft skills", lines: ["Soft", "skills"] },
-      { id: "strategy", name: "Strategy", lines: ["Strategy"] },
+      { id: "strategy", name: "Technology strategy", lines: ["Technology", "strategy"] },
     ],
     theme: accenture,
   },

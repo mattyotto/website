@@ -30,6 +30,7 @@ export default function CareerRun() {
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [failed, setFailed] = useState(false);
+  const [size, setSize] = useState<number | null>(null);
 
   function engage(next: boolean) {
     engagedRef.current = next;
@@ -98,6 +99,16 @@ export default function CareerRun() {
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
+    const fit = () => setSize(Math.max(1, Math.round(shell.clientWidth)));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(shell);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
     const seen = new IntersectionObserver(([entry]) => {
       activeRef.current = Boolean(entry?.isIntersecting);
     });
@@ -146,9 +157,14 @@ export default function CareerRun() {
   return (
     <div ref={shellRef} className="mx-auto w-full max-w-[520px]">
       <div
-        className={`relative aspect-square w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 shadow-sm dark:border-zinc-800 ${
+        className={`relative overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 shadow-sm dark:border-zinc-800 ${
           engaged ? "ring-2 ring-amber-500/80" : ""
         }`}
+        style={
+          size
+            ? { width: size, height: size }
+            : { width: "100%", aspectRatio: "1 / 1" }
+        }
       >
         {failed ? (
           <p className="px-4 py-16 text-center text-sm text-zinc-300">This browser could not start the game.</p>

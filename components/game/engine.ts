@@ -247,7 +247,7 @@ export function createGame(
     committed = shownScore;
     picked = 0;
     noteScore(shownScore);
-    mode = levelIndex === LEVELS.length - 1 ? "end" : "levelup";
+    mode = "levelup";
     modeTimer = 0;
     announce();
   }

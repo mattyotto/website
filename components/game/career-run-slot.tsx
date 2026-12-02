@@ -33,7 +33,7 @@ export function CareerRunSlot() {
   }, []);
 
   return (
-    <section id="career-run" aria-label="Career Run" ref={ref} className="mt-12">
+    <section id="career-run" aria-label="Career Run" ref={ref} className="mx-auto w-full max-w-[520px]">
       {ready ? <CareerRun /> : <GameFrame />}
     </section>
   );

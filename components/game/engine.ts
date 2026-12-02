@@ -9,7 +9,6 @@ import {
   JUMP_BUFFER,
   JUMP_V,
   MAX_FALL,
-  MAX_HEARTS,
   PLAYER_H,
   PLAYER_W,
   RUN_SPEED,
@@ -40,7 +39,6 @@ type Player = {
   coyote: number;
   jumpBuffer: number;
   iframe: number;
-  hearts: number;
   riding: RuntimePlatform | null;
   checkpoint: { x: number; y: number };
   pose: Pose;
@@ -105,6 +103,9 @@ export function createGame(
   let committed = 0;
   let shownScore = 0;
   let picked = 0;
+  let gleam = 0;
+  let popups: { x: number; y: number; life: number; text: string }[] = [];
+  let audioCtx: AudioContext | null = null;
   let best = 0;
   try {
     best = Math.max(0, Number(sessionStorage.getItem(BEST_KEY)) || 0);
@@ -125,7 +126,6 @@ export function createGame(
     coyote: 0,
     jumpBuffer: 0,
     iframe: 0,
-    hearts: MAX_HEARTS,
     riding: null,
     checkpoint: { x: 40, y: 154 },
     pose: "idle",
@@ -138,7 +138,7 @@ export function createGame(
     let announcement = "Career Run. Press Play. Tap to jump.";
     if (mode === "play") announcement = `Level ${levelIndex + 1} of 3. ${level.company}. ${level.role}.`;
     if (mode === "levelup") {
-      announcement = `Level up. ${level.company}. New skills: ${level.skills.map((s) => s.name).join(", ")}.`;
+      announcement = `Job cleared. ${level.company}. ${level.role}. ${level.period}.`;
     }
     if (mode === "over") announcement = `Game over. Score ${scoreNow()}. Best ${best}.`;
     if (mode === "end") announcement = `Career clear. Score ${scoreNow()}. Best ${best}.`;
@@ -156,6 +156,8 @@ export function createGame(
     }));
     collected = level.pickups.map(() => false);
     picked = 0;
+    popups = [];
+    gleam = 0;
     player = {
       x: level.spawn.x,
       y: level.spawn.y,
@@ -166,7 +168,6 @@ export function createGame(
       coyote: 0,
       jumpBuffer: 0,
       iframe: 0.4,
-      hearts: MAX_HEARTS,
       riding: null,
       checkpoint: { x: level.spawn.x, y: level.spawn.y },
       pose: "idle",
@@ -213,22 +214,28 @@ export function createGame(
     announce();
   }
 
-  function hurt() {
-    if (player.iframe > 0 || mode !== "play") return;
-    player.hearts -= 1;
-    flash = 0.22;
-    if (!reduced) shake = 0.2;
-    if (player.hearts <= 0) {
-      gameOver();
-      return;
+  function playCoin() {
+    try {
+      const Ctx = window.AudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") void audioCtx.resume();
+      const t = audioCtx.currentTime;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.05, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      gain.connect(audioCtx.destination);
+      const osc = audioCtx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, t);
+      osc.frequency.setValueAtTime(1320, t + 0.07);
+      osc.connect(gain);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    } catch {
+      /* audio can be blocked */
     }
-    player.x = player.checkpoint.x;
-    player.y = player.checkpoint.y;
-    player.vx = 0;
-    player.vy = 0;
-    player.iframe = 1.15;
-    player.riding = null;
-    player.grounded = false;
   }
 
   function winLevel() {
@@ -241,14 +248,6 @@ export function createGame(
     picked = 0;
     noteScore(shownScore);
     mode = levelIndex === LEVELS.length - 1 ? "end" : "levelup";
-    modeTimer = 0;
-    announce();
-  }
-
-  function retryLevel() {
-    loadLevel();
-    mode = "play";
-    jumpLock = true;
     modeTimer = 0;
     announce();
   }
@@ -284,7 +283,7 @@ export function createGame(
       return;
     }
     if (mode === "over") {
-      retryLevel();
+      beginPlaying();
       return;
     }
     if (mode === "title" || mode === "end") beginPlaying();
@@ -358,6 +357,12 @@ export function createGame(
     if (player.iframe > 0) player.iframe -= dt;
     if (shake > 0) shake = Math.max(0, shake - dt);
     if (flash > 0) flash = Math.max(0, flash - dt);
+    if (gleam > 0) gleam = Math.max(0, gleam - dt);
+    for (const pop of popups) {
+      pop.life -= dt;
+      if (!reduced) pop.y -= 22 * dt;
+    }
+    popups = popups.filter((pop) => pop.life > 0);
 
     for (const p of platforms) {
       p.prevX = p.x;
@@ -437,9 +442,12 @@ export function createGame(
 
     level.pickups.forEach((pk, i) => {
       if (collected[i]) return;
-      if (overlaps(body(), { x: pk.x, y: pk.y, w: 14, h: 14 })) {
+      if (overlaps(body(), { x: pk.x, y: pk.y, w: 16, h: 16 })) {
         collected[i] = true;
         picked += 1;
+        popups.push({ x: pk.x + 8, y: pk.y - 2, life: 0.75, text: "+100" });
+        gleam = 0.2;
+        playCoin();
       }
     });
 
@@ -450,16 +458,18 @@ export function createGame(
 
     for (const hz of level.hazards) {
       const box = hazardBox(hz, clock);
-      const inset = hz.kind === "spike" ? 1 : 3;
+      const inset = 2;
       const shrunk = { x: box.x + inset, y: box.y + inset, w: box.w - inset * 2, h: box.h - inset * 2 };
       if (shrunk.w > 0 && shrunk.h > 0 && overlaps(body(), shrunk)) {
-        if (hz.kind === "spike") gameOver();
-        else hurt();
+        gameOver();
         return;
       }
     }
 
-    if (player.y > VIEW_H + 24) gameOver();
+    if (player.y > VIEW_H + 24) {
+      gameOver();
+      return;
+    }
     noteScore();
   }
 
@@ -474,10 +484,10 @@ export function createGame(
       reduced,
       introT,
       flash,
+      gleam,
       shake,
-      hearts: player.hearts,
-      maxHearts: MAX_HEARTS,
       earned,
+      popups: popups.map((pop) => ({ ...pop })),
       collected: collected.filter(Boolean).length,
       score: scoreNow(),
       best,

@@ -3,7 +3,6 @@ export const VIEW_H = 320;
 export const GROUND_Y = 250;
 export const PLAYER_W = 12;
 export const PLAYER_H = 22;
-export const MAX_HEARTS = 4;
 
 export const GRAVITY = 1760;
 export const JUMP_V = -480;
@@ -36,7 +35,7 @@ export type PlatformDef = {
   mover?: Mover;
 };
 
-export type HazardKind = "spike" | "chevron" | "pin" | "shape";
+export type HazardKind = "spike";
 
 export type HazardDef = {
   x: number;
@@ -48,7 +47,7 @@ export type HazardDef = {
   tint?: string;
 };
 
-export type PickupKind = "slide" | "pin" | "swatch";
+export type PickupKind = "accenture" | "pinterest" | "canva";
 
 export type PickupDef = {
   x: number;
@@ -59,8 +58,7 @@ export type PickupDef = {
 export type Skill = {
   id: string;
   name: string;
-  tag: string;
-  detail: string;
+  lines: string[];
 };
 
 export type Theme = {

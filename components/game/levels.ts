@@ -1,5 +1,5 @@
 import type { HazardDef, LevelDef, PickupDef, PickupKind, PlatformDef, PlatformStyle, Theme } from "./types";
-import { GROUND_Y, MAX_JUMP_GAP, MAX_JUMP_UP, PLAYER_H } from "./types";
+import { GROUND_Y, MAX_JUMP_GAP, MAX_JUMP_UP, PLAYER_H, RUN_SPEED } from "./types";
 
 const accenture: Theme = {
   id: "accenture",
@@ -97,37 +97,54 @@ function layout(segs: { w: number; rise?: number; style?: PlatformStyle }[]) {
   return { platforms, spans, width };
 }
 
-function obstacles(spans: Span[], kind: HazardDef["kind"], tint: string): HazardDef[] {
+const SPAWN_X = 36;
+/** A few seconds of clear ground before the first hazard. */
+const SAFE_X = SPAWN_X + RUN_SPEED * 3;
+/** Solid ground past the flag, with nothing else on it. */
+const CLEAR_AFTER = 220;
+
+function goalXOf(spans: Span[]) {
+  const last = spans[spans.length - 1];
+  return last.x + last.w - CLEAR_AFTER;
+}
+
+function obstacles(spans: Span[], tint: string): HazardDef[] {
   const hazards: HazardDef[] = [];
-  const finish = spans[spans.length - 1];
-  for (const span of spans) {
-    if (span.style !== "ground" || span === finish || span.w < 340) continue;
-    hazards.push({
-      x: span.x + 200,
-      y: span.y - 16,
-      w: 18,
-      h: 16,
-      kind,
-      tint,
-    });
-  }
+  const last = spans[spans.length - 1];
+  const goalX = goalXOf(spans);
+  spans.forEach((span, index) => {
+    if (index === 0 || span.w < 90) return;
+    const x = span === last ? goalX - 72 : span.x + 64;
+    if (x < SAFE_X || x + 24 > goalX - 28) return;
+    if (x + 24 > span.x + span.w - 8) return;
+    hazards.push({ x, y: span.y - 12, w: 24, h: 12, kind: "spike", tint });
+  });
   for (let i = 0; i < spans.length - 1; i++) {
     const gapStart = spans[i].x + spans[i].w;
     const gapW = spans[i + 1].x - gapStart;
-    hazards.push(spike(gapStart + 6, Math.max(16, gapW - 12), tint));
+    if (gapStart < SAFE_X || gapStart >= goalX) continue;
+    hazards.push({
+      x: gapStart + 4,
+      y: GROUND_Y - 8,
+      w: Math.max(16, gapW - 8),
+      h: 14,
+      kind: "spike",
+      tint,
+    });
   }
   return hazards;
 }
 
 function coins(spans: Span[], hazards: HazardDef[], kind: PickupKind): PickupDef[] {
   const pickups: PickupDef[] = [];
+  const goalX = goalXOf(spans);
   for (const span of spans) {
-    const count = Math.max(1, Math.round(span.w / 240));
+    const count = Math.max(1, Math.round(span.w / 220));
     for (let i = 1; i <= count; i++) {
       let x = Math.round(span.x + (span.w * i) / (count + 1));
-      const crowded = hazards.some((h) => h.kind !== "spike" && Math.abs(h.x - x) < 36 && Math.abs(h.y + 16 - span.y) < 8);
-      if (crowded) x -= 52;
-      if (x > span.x + 24 && x < span.x + span.w - 24) pickups.push(item(x, span.y, kind));
+      const crowded = hazards.some((h) => Math.abs(h.x + h.w / 2 - x) < 30 && Math.abs(h.y + h.h - span.y) < 22);
+      if (crowded) x -= 44;
+      if (x > span.x + 28 && x < span.x + span.w - 28 && x < goalX - 36) pickups.push(item(x, span.y, kind));
     }
   }
   return pickups;
@@ -137,12 +154,8 @@ function marks(spans: Span[]) {
   return spans.filter((s) => s.style === "ground" && s.x > 40).map((s) => s.x + 90);
 }
 
-function spike(x: number, w: number, tint: string): HazardDef {
-  return { x, y: GROUND_Y + 6, w, h: 14, kind: "spike", tint };
-}
-
 function item(x: number, surface: number, kind: PickupKind): PickupDef {
-  return { x, y: surface - 18, kind };
+  return { x, y: surface - 22, kind };
 }
 
 function door(x: number) {
@@ -152,28 +165,28 @@ function door(x: number) {
 const spawn = { x: 36, y: GROUND_Y - PLAYER_H };
 
 const accentureRun = layout([
-  { w: 420 },
+  { w: 680 },
   { w: 220 },
   { w: 150, rise: 22, style: "glass" },
-  { w: 280 },
+  { w: 400 },
 ]);
-const accentureHazards = obstacles(accentureRun.spans, "chevron", "#C4B5FD");
+const accentureHazards = obstacles(accentureRun.spans, "#C4B5FD");
 
 const pinterestRun = layout([
-  { w: 400 },
+  { w: 680 },
   { w: 200, rise: 24, style: "board" },
   { w: 210 },
-  { w: 260 },
+  { w: 400 },
 ]);
-const pinterestHazards = obstacles(pinterestRun.spans, "pin", "#E11D38");
+const pinterestHazards = obstacles(pinterestRun.spans, "#FF5A6A");
 
 const canvaRun = layout([
-  { w: 390 },
+  { w: 680 },
   { w: 160, rise: 22, style: "card" },
   { w: 150, rise: 24, style: "swatch" },
-  { w: 280 },
+  { w: 400 },
 ]);
-const canvaHazards = obstacles(canvaRun.spans, "shape", "#22D3EE");
+const canvaHazards = obstacles(canvaRun.spans, "#22D3EE");
 
 export const LEVELS: LevelDef[] = [
   {
@@ -184,24 +197,14 @@ export const LEVELS: LevelDef[] = [
     blurb: "Glass towers, decks, and chevrons.",
     width: accentureRun.width,
     spawn,
-    goal: door(accentureRun.spans[accentureRun.spans.length - 1].x + accentureRun.spans[accentureRun.spans.length - 1].w - 170),
+    goal: door(goalXOf(accentureRun.spans)),
     checkpoints: marks(accentureRun.spans),
     platforms: accentureRun.platforms,
     hazards: accentureHazards,
-    pickups: coins(accentureRun.spans, accentureHazards, "slide"),
+    pickups: coins(accentureRun.spans, accentureHazards, "accenture"),
     skills: [
-      {
-        id: "transform",
-        name: "Transformation",
-        tag: "Xform",
-        detail: "Business transformation for large tech firms",
-      },
-      {
-        id: "delivery",
-        name: "Scaled delivery",
-        tag: "Delivery",
-        detail: "KYC remediation across 500k+ records",
-      },
+      { id: "soft", name: "Soft skills", lines: ["Soft", "skills"] },
+      { id: "strategy", name: "Strategy", lines: ["Strategy"] },
     ],
     theme: accenture,
   },
@@ -213,24 +216,14 @@ export const LEVELS: LevelDef[] = [
     blurb: "Boards, pins, and a saved idea.",
     width: pinterestRun.width,
     spawn,
-    goal: door(pinterestRun.spans[pinterestRun.spans.length - 1].x + pinterestRun.spans[pinterestRun.spans.length - 1].w - 170),
+    goal: door(goalXOf(pinterestRun.spans)),
     checkpoints: marks(pinterestRun.spans),
     platforms: pinterestRun.platforms,
     hazards: pinterestHazards,
-    pickups: coins(pinterestRun.spans, pinterestHazards, "pin"),
+    pickups: coins(pinterestRun.spans, pinterestHazards, "pinterest"),
     skills: [
-      {
-        id: "sales",
-        name: "SMB sales",
-        tag: "Sales",
-        detail: "Managed $30M in SMB sales and beat quota 3x",
-      },
-      {
-        id: "ai",
-        name: "AI automation",
-        tag: "AI flow",
-        detail: "AI email flow with a +10% reply rate",
-      },
+      { id: "gtm", name: "Go-to-market", lines: ["Go-to", "market"] },
+      { id: "training", name: "Training", lines: ["Training"] },
     ],
     theme: pinterest,
   },
@@ -242,24 +235,14 @@ export const LEVELS: LevelDef[] = [
     blurb: "Shapes, type, and a palette.",
     width: canvaRun.width,
     spawn,
-    goal: door(canvaRun.spans[canvaRun.spans.length - 1].x + canvaRun.spans[canvaRun.spans.length - 1].w - 170),
+    goal: door(goalXOf(canvaRun.spans)),
     checkpoints: marks(canvaRun.spans),
     platforms: canvaRun.platforms,
     hazards: canvaHazards,
-    pickups: coins(canvaRun.spans, canvaHazards, "swatch"),
+    pickups: coins(canvaRun.spans, canvaHazards, "canva"),
     skills: [
-      {
-        id: "sdk",
-        name: "SDK and APIs",
-        tag: "SDK",
-        detail: "APIs for the SDK and third party integrations",
-      },
-      {
-        id: "apps",
-        name: "Premium apps",
-        tag: "Apps",
-        detail: "Premium Apps program and the marketplace",
-      },
+      { id: "apis", name: "APIs", lines: ["APIs"] },
+      { id: "ai", name: "AI prototyping", lines: ["AI", "prototyping"] },
     ],
     theme: canva,
   },
@@ -306,15 +289,20 @@ function validate(levels: LevelDef[]) {
     if (!goalStand) throw new Error(`${level.id} goal is not standing on a platform`);
 
     for (const hz of level.hazards) {
-      if (hz.patrol?.axis !== "x") continue;
-      const x0 = hz.x;
-      const x1 = hz.x + hz.patrol.range + hz.w;
-      const foot = hz.y + hz.h;
-      const supported = level.platforms.some((p) => Math.abs(p.y - foot) < 3 && p.x <= x0 + 1 && p.x + p.w >= x1 - 1);
-      if (!supported) throw new Error(`${level.id} ${hz.kind} patrol walks off a platform (${x0}-${x1})`);
+      if (hz.kind !== "spike") throw new Error(`${level.id} hazard is not a spike`);
+      if (hz.x < SAFE_X) throw new Error(`${level.id} hazard at ${hz.x} is inside the run-up`);
+      if (hz.x + hz.w > level.goal.x - 16) throw new Error(`${level.id} hazard reaches the finish`);
     }
 
-    if (level.width < level.goal.x + 80) throw new Error(`${level.id} is shorter than its goal`);
+    const tail = level.platforms.find((p) => p.x <= level.goal.x && p.x + p.w >= level.goal.x + CLEAR_AFTER - 1);
+    if (!tail) throw new Error(`${level.id} finish has no clear ground after it`);
+    const grounds = level.platforms.filter((p) => p.style === "ground").sort((a, b) => a.x - b.x);
+    for (let i = 0; i < grounds.length - 1; i++) {
+      const gap = grounds[i].x + grounds[i].w;
+      if (gap >= level.goal.x - 2) throw new Error(`${level.id} has a pit after the finish`);
+    }
+
+    if (level.width < level.goal.x + CLEAR_AFTER) throw new Error(`${level.id} is shorter than its goal`);
   }
 }
 

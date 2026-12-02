@@ -16,7 +16,6 @@ function isTypingTarget(target: EventTarget | null) {
 
 export default function CareerRun() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const frameRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ReturnType<typeof createGame> | null>(null);
   const engagedRef = useRef(false);
@@ -31,7 +30,6 @@ export default function CareerRun() {
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [failed, setFailed] = useState(false);
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
 
   function engage(next: boolean) {
     engagedRef.current = next;
@@ -98,20 +96,6 @@ export default function CareerRun() {
   }, []);
 
   useEffect(() => {
-    const frame = frameRef.current;
-    const canvas = canvasRef.current;
-    if (!frame || !canvas) return;
-    const fit = () => {
-      const size = Math.max(1, Math.round(Math.min(frame.clientWidth, 520)));
-      setBox({ w: size, h: size });
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
     const seen = new IntersectionObserver(([entry]) => {
@@ -160,44 +144,40 @@ export default function CareerRun() {
   const hitScale = mode === "title" && !reduced ? 1.1 : 1;
 
   return (
-    <div ref={shellRef}>
+    <div ref={shellRef} className="mx-auto w-full max-w-[520px]">
       <div
-        ref={frameRef}
-        className={`overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 shadow-sm dark:border-zinc-800 ${
+        className={`relative aspect-square w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 shadow-sm dark:border-zinc-800 ${
           engaged ? "ring-2 ring-amber-500/80" : ""
         }`}
       >
-        <div className="flex justify-center">
-          {failed ? (
-            <p className="px-4 py-16 text-center text-sm text-zinc-300">This browser could not start the game.</p>
-          ) : (
-            <div className="relative" style={{ width: box ? box.w : "100%" }}>
-              <canvas
-                ref={canvasRef}
-                width={VIEW_W}
-                height={VIEW_H}
-                aria-label="Career Run. Matty runs forward. Tap or click to jump."
-                className="block h-auto max-w-full select-none"
-                style={{
-                  imageRendering: "pixelated",
-                  touchAction: "none",
-                  width: box ? `${box.w}px` : "100%",
-                  height: box ? `${box.h}px` : "auto",
-                }}
-                onPointerDown={(event) => {
-                  if (modeRef.current !== "play") return;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  jumpRef.current = true;
-                  engage(true);
-                }}
-                onPointerUp={() => {
-                  jumpRef.current = false;
-                }}
-                onPointerCancel={() => {
-                  jumpRef.current = false;
-                }}
-                onContextMenu={(event) => event.preventDefault()}
-              />
+        {failed ? (
+          <p className="px-4 py-16 text-center text-sm text-zinc-300">This browser could not start the game.</p>
+        ) : (
+          <>
+            <canvas
+              ref={canvasRef}
+              width={VIEW_W}
+              height={VIEW_H}
+              aria-label="Career Run. Matty runs forward. Tap or click to jump."
+              className="absolute inset-0 block h-full w-full select-none"
+              style={{
+                imageRendering: "pixelated",
+                touchAction: "none",
+              }}
+              onPointerDown={(event) => {
+                if (modeRef.current !== "play") return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                jumpRef.current = true;
+                engage(true);
+              }}
+              onPointerUp={() => {
+                jumpRef.current = false;
+              }}
+              onPointerCancel={() => {
+                jumpRef.current = false;
+              }}
+              onContextMenu={(event) => event.preventDefault()}
+            />
               {band && actionLabel && (
                 <button
                   type="button"
@@ -221,9 +201,8 @@ export default function CareerRun() {
                   <span className="sr-only">{actionLabel}</span>
                 </button>
               )}
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
 
       <p className="sr-only" aria-live="polite">

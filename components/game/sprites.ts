@@ -1,3 +1,4 @@
+import { drawCoinMark } from "./logos";
 import type { HazardKind, PickupKind, Pose } from "./types";
 
 const PAL = {
@@ -337,58 +338,75 @@ export function drawMatty(
   ctx.restore();
 }
 
-export function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, filled: boolean) {
-  const rows = ["0110110", "1111111", "1111111", "1111111", "0111110", "0011100", "0001000"];
-  rows.forEach((row, iy) => {
-    [...row].forEach((bit, ix) => {
-      if (bit !== "1") return;
-      const hi = filled && (iy === 0 || ix === 1 || ix === 4);
-      ctx.fillStyle = filled ? (hi ? "#FF9AAA" : "#E23B4A") : "#4A3C58";
-      ctx.fillRect(x + ix, y + iy, 1, 1);
-    });
-  });
-}
-
 export function drawSkillIcon(ctx: CanvasRenderingContext2D, id: string, x: number, y: number) {
-  ctx.fillStyle = "#F6F1E6";
-  if (id === "transform") {
-    ctx.fillStyle = "#C4B5FD";
-    ctx.fillRect(x + 1, y + 2, 3, 2);
-    ctx.fillRect(x + 3, y + 4, 3, 2);
-    ctx.fillRect(x + 5, y + 6, 3, 2);
-  } else if (id === "delivery") {
-    ctx.fillStyle = "#F4F0FF";
-    ctx.fillRect(x + 2, y + 1, 6, 7);
-    ctx.fillStyle = "#6D4AA8";
-    ctx.fillRect(x + 2, y + 1, 6, 2);
-    ctx.fillRect(x + 3, y + 4, 4, 1);
-    ctx.fillRect(x + 3, y + 6, 3, 1);
-  } else if (id === "sales") {
-    ctx.fillStyle = "#FF5A6A";
-    ctx.fillRect(x + 1, y + 6, 2, 3);
-    ctx.fillRect(x + 4, y + 4, 2, 5);
-    ctx.fillRect(x + 7, y + 2, 2, 7);
-  } else if (id === "ai") {
+  if (id === "soft") {
     ctx.fillStyle = "#F6C56B";
-    ctx.fillRect(x + 4, y + 1, 2, 8);
-    ctx.fillRect(x + 1, y + 4, 8, 2);
-    ctx.fillRect(x + 2, y + 2, 2, 2);
-    ctx.fillRect(x + 6, y + 6, 2, 2);
-  } else if (id === "sdk") {
-    ctx.fillStyle = "#22D3EE";
-    ctx.fillRect(x + 1, y + 2, 2, 2);
-    ctx.fillRect(x + 1, y + 6, 2, 2);
-    ctx.fillRect(x + 2, y + 4, 2, 2);
-    ctx.fillRect(x + 7, y + 2, 2, 2);
-    ctx.fillRect(x + 7, y + 6, 2, 2);
-    ctx.fillRect(x + 6, y + 4, 2, 2);
-  } else {
-    const colors = ["#14C4C8", "#7A3FE4", "#FFB703", "#FF6B6B"];
-    colors.forEach((color, i) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(x + (i % 2) * 5, y + Math.floor(i / 2) * 5, 4, 4);
-    });
+    ctx.fillRect(x + 1, y + 1, 2, 2);
+    ctx.fillRect(x + 1, y + 4, 2, 4);
+    ctx.fillStyle = "#F4F0FF";
+    ctx.fillRect(x + 7, y + 1, 2, 2);
+    ctx.fillRect(x + 7, y + 4, 2, 4);
+    ctx.fillStyle = "#F6A5B8";
+    ctx.fillRect(x + 3, y + 5, 4, 2);
+    return;
   }
+  if (id === "strategy") {
+    ctx.fillStyle = "#C4B5FD";
+    ctx.fillRect(x + 1, y + 1, 8, 1);
+    ctx.fillRect(x + 1, y + 8, 8, 1);
+    ctx.fillRect(x + 1, y + 1, 1, 8);
+    ctx.fillRect(x + 8, y + 1, 1, 8);
+    ctx.fillRect(x + 3, y + 3, 4, 4);
+    ctx.fillStyle = "#F6C56B";
+    ctx.fillRect(x + 4, y + 4, 2, 2);
+    return;
+  }
+  if (id === "gtm") {
+    ctx.fillStyle = "#FF5A6A";
+    ctx.fillRect(x, y + 1, 10, 2);
+    ctx.fillRect(x, y + 1, 2, 2);
+    ctx.fillRect(x + 4, y + 1, 2, 2);
+    ctx.fillRect(x + 8, y + 1, 2, 2);
+    ctx.fillStyle = "#F6F1E6";
+    ctx.fillRect(x + 1, y + 3, 8, 6);
+    ctx.fillStyle = "#1A1208";
+    ctx.fillRect(x + 3, y + 5, 4, 4);
+    return;
+  }
+  if (id === "training") {
+    ctx.fillStyle = "#F6C56B";
+    ctx.fillRect(x + 1, y + 3, 8, 2);
+    ctx.fillRect(x + 4, y + 1, 2, 2);
+    ctx.fillRect(x + 2, y + 5, 1, 3);
+    ctx.fillRect(x + 7, y + 5, 1, 3);
+    ctx.fillStyle = "#E23B4A";
+    ctx.fillRect(x + 8, y + 4, 2, 2);
+    return;
+  }
+  if (id === "apis") {
+    ctx.fillStyle = "#22D3EE";
+    ctx.fillRect(x + 2, y, 2, 1);
+    ctx.fillRect(x + 1, y + 1, 2, 2);
+    ctx.fillRect(x, y + 3, 2, 3);
+    ctx.fillRect(x + 1, y + 6, 2, 2);
+    ctx.fillRect(x + 2, y + 8, 2, 1);
+    ctx.fillRect(x + 6, y, 2, 1);
+    ctx.fillRect(x + 7, y + 1, 2, 2);
+    ctx.fillRect(x + 8, y + 3, 2, 3);
+    ctx.fillRect(x + 7, y + 6, 2, 2);
+    ctx.fillRect(x + 6, y + 8, 2, 1);
+    return;
+  }
+  ctx.fillStyle = "#00A3FF";
+  ctx.fillRect(x + 1, y + 4, 4, 4);
+  ctx.fillStyle = "#F6C56B";
+  ctx.fillRect(x + 6, y + 1, 2, 2);
+  ctx.fillRect(x + 5, y + 2, 1, 1);
+  ctx.fillRect(x + 8, y + 2, 1, 1);
+  ctx.fillRect(x + 6, y + 3, 2, 1);
+  ctx.fillRect(x + 7, y + 6, 2, 2);
+  ctx.fillRect(x + 6, y + 7, 1, 1);
+  ctx.fillRect(x + 9, y + 7, 1, 1);
 }
 
 function fillDisk(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
@@ -399,46 +417,55 @@ function fillDisk(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
   }
 }
 
-function fillTri(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+function spikeTri(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
   ctx.fillStyle = color;
-  for (let row = 0; row < s; row++) {
-    const w = row + 1;
-    ctx.fillRect(x + Math.floor((s - w) / 2), y + row, w, 1);
+  for (let row = 0; row < h; row++) {
+    const tw = Math.max(1, Math.round((w * (row + 1)) / h));
+    ctx.fillRect(x + Math.floor((w - tw) / 2), y + row, tw, 1);
   }
 }
 
-export function drawPickup(ctx: CanvasRenderingContext2D, kind: PickupKind, x: number, y: number) {
+export function drawPickup(
+  ctx: CanvasRenderingContext2D,
+  kind: PickupKind,
+  x: number,
+  y: number,
+  time: number,
+  reduced: boolean,
+) {
   const px = Math.round(x);
   const py = Math.round(y);
-  if (kind === "slide") {
-    ctx.fillStyle = "#1A1030";
-    ctx.fillRect(px + 2, py + 2, 12, 14);
-    ctx.fillStyle = "#F7F4FF";
-    ctx.fillRect(px, py, 12, 14);
-    ctx.fillStyle = "#6D4AA8";
-    ctx.fillRect(px, py, 12, 3);
-    ctx.fillStyle = "#C8B6E8";
-    ctx.fillRect(px + 2, py + 5, 8, 1);
-    ctx.fillRect(px + 2, py + 8, 6, 1);
-    ctx.fillRect(px + 2, py + 11, 7, 1);
-    return;
+  fillDisk(ctx, px + 8, py + 9, 8, "rgba(0,0,0,0.35)");
+  fillDisk(ctx, px + 8, py + 8, 8, "#A8741A");
+  fillDisk(ctx, px + 8, py + 8, 7, "#F6C453");
+  fillDisk(ctx, px + 8, py + 8, 5, "#FFF3C4");
+  ctx.fillStyle = "#FFFFFF";
+  ctx.globalAlpha = reduced ? 0.7 : 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(time * 7));
+  ctx.fillRect(px + 5, py + 3, 2, 2);
+  ctx.globalAlpha = 1;
+  if (!reduced) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px + 4, py + 3, 8, 10);
+    ctx.clip();
+    const sweep = Math.floor((time * 14 + px) % 18) - 3;
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.fillRect(px + sweep, py + 2, 2, 12);
+    ctx.restore();
+    for (let i = 0; i < 2; i++) {
+      if (Math.floor(time * 6 + i) % 2 === 0) continue;
+      const ang = time * 3.2 + i * Math.PI;
+      const sx = Math.round(px + 8 + Math.cos(ang) * 11);
+      const sy = Math.round(py + 8 + Math.sin(ang) * 10);
+      ctx.fillStyle = "#FFF8E0";
+      ctx.fillRect(sx, sy, 1, 1);
+      ctx.fillRect(sx - 1, sy, 1, 1);
+      ctx.fillRect(sx + 1, sy, 1, 1);
+      ctx.fillRect(sx, sy - 1, 1, 1);
+      ctx.fillRect(sx, sy + 1, 1, 1);
+    }
   }
-  if (kind === "pin") {
-    ctx.fillStyle = "#E7E0D8";
-    ctx.fillRect(px + 6, py + 8, 2, 8);
-    fillDisk(ctx, px + 7, py + 6, 5, "#9F1230");
-    fillDisk(ctx, px + 7, py + 6, 3, "#E11D48");
-    ctx.fillStyle = "#FFF";
-    ctx.fillRect(px + 6, py + 4, 2, 2);
-    return;
-  }
-  const colors = ["#14C4C8", "#7A3FE4", "#FFB703", "#FF6B6B"];
-  ctx.fillStyle = "#120C18";
-  ctx.fillRect(px + 2, py + 2, 16, 12);
-  colors.forEach((color, i) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(px + i * 4, py, 4, 12);
-  });
+  drawCoinMark(ctx, kind, px + 8, py + 8);
 }
 
 export function drawHazard(
@@ -450,42 +477,16 @@ export function drawHazard(
   h: number,
   tint?: string,
 ) {
+  void kind;
   const px = Math.round(x);
   const py = Math.round(y);
-  if (kind === "spike") {
-    const color = tint ?? "#C4B5FD";
-    const s = 6;
-    for (let i = 0; i < w; i += s) fillTri(ctx, px + i, py, Math.min(s, w - i), color);
-    return;
-  }
-  if (kind === "chevron") {
-    ctx.fillStyle = "#1A1028";
-    ctx.fillRect(px + 2, py + 2, w, h);
-    ctx.fillStyle = "#DDD6FE";
-    const mid = Math.floor(h / 2);
-    for (let i = 0; i < mid; i++) {
-      ctx.fillRect(px + Math.floor(i * 0.7), py + i, 4, 2);
-      ctx.fillRect(px + Math.floor(i * 0.7), py + h - 2 - i, 4, 2);
-    }
-    return;
-  }
-  if (kind === "pin") {
-    drawPickup(ctx, "pin", px, py);
-    return;
-  }
-  const color = tint ?? "#22D3EE";
-  ctx.fillStyle = "#120C18";
-  ctx.fillRect(px + 2, py + 2, w, h);
-  ctx.fillStyle = color;
-  ctx.fillRect(px, py, w, h);
-  ctx.fillStyle = "#FFFFFF";
-  for (const [hx, hy] of [
-    [0, 0],
-    [w - 3, 0],
-    [0, h - 3],
-    [w - 3, h - 3],
-  ]) {
-    ctx.fillRect(px + hx, py + hy, 3, 3);
+  const color = tint ?? "#F4F4F5";
+  const spikeW = 8;
+  for (let i = 0; i < w; i += spikeW) {
+    const sw = Math.min(spikeW, w - i);
+    if (sw < 4) continue;
+    spikeTri(ctx, px + i, py, sw, h, "#1A1210");
+    spikeTri(ctx, px + i + 1, py + 2, Math.max(2, sw - 2), Math.max(2, h - 2), color);
   }
 }
 

@@ -314,8 +314,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, state: FrameState) {
   drawTextCentered(ctx, "CAREER CLEAR", VIEW_W / 2, 16, GOLD, 2, true);
   drawTextCentered(ctx, `Score ${state.score}`, VIEW_W / 2, 38, CREAM, 1);
   drawTextCentered(ctx, `Best ${state.best}`, VIEW_W / 2, 50, MUTED, 1);
-  const fresh = new Set(LEVELS[state.levelIndex].skills.map((skill) => skill.id));
-  drawSkillGrid(ctx, state.earned, fresh, 68, 3, true);
+  drawSkillGrid(ctx, state.earned, new Set(), 68, 3, false);
   drawTextCentered(ctx, "Excited for what's next", VIEW_W / 2, 176, CREAM, 1);
   drawPixelButton(ctx, GO_BAND.end, "Play again");
 }
